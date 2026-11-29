@@ -1,10 +1,12 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-using System.IO;
-using System.Collections;
-using System.Diagnostics;
-using Microsoft.Win32;
 
 public class SADXManualDL : MonoBehaviour
 {
@@ -12,23 +14,16 @@ public class SADXManualDL : MonoBehaviour
 
     [Header("SADX FILES")]
     public FileDownloader.FileData sadxApworld;
-    public FileDownloader.FileData sadxModManager;
     public FileDownloader.FileData sadxAP;
+    public FileDownloader.FileData sadxModInstaller;
 
-    [Header("GAME FOLDER NAMES")]
+    [Header("GAME FOLDER NAME")]
     public string steamGameFolderName = "Sonic Adventure DX";
 
     [Header("FEATURE TOGGLES")]
     public Toggle installAPWorldToggle;
-    public Toggle installSAModManagerToggle;
-    public Toggle installSADXArchipelagoToggle;
-
-    [Header("LAUNCH OPTIONS")]
-    public Toggle secondLaunchToggle;
-
-    [Header("REVERT OPTIONS")]
-    public Toggle fullCleanToggle;
-    public Toggle removeAPModsOnlyToggle;
+    public Toggle installAPModToggle;
+    public Toggle installModInstallerToggle;
 
     [Header("CONFIRMATION PANEL")]
     public GameObject confirmationPanel;
@@ -41,37 +36,42 @@ public class SADXManualDL : MonoBehaviour
     public TextMeshProUGUI infoText;
     public Button infoOkButton;
 
-    private Process sadxProcess;
-    private string sadxPath;
+    private const string ModInstallerFileName = "sadx_setup.exe";
+    private const string ModManagerExeName = "SAModManager.exe";
+    private const string ModsDirName = "mods";
+    private const string ApWorldDefaultName = "sadx.apworld";
+
+    private const string ModInstallerInstructions =
+        "The game's downpatcher will open. After selecting the game's install location, pick 'Preset mode' and for preset, chose Steam to 2004. When you're done, close the installer.";
+
+    private string gamePath;
     private string pendingAction;
-    private bool pendingFullCleanConfirmation = false;
     private SADXConfig remoteConfig;
     private bool configLoaded = false;
     private bool lastApWorldInstallSuccess = false;
+    private bool lastDownloadSuccess = false;
+    private bool lastSingleFileSuccess = false;
+    private bool lastZipInstallSuccess = false;
+
+    private float infoDefaultFontSize = 36f;
+    private bool infoDefaultAutoSizing = false;
+    private TextMeshProUGUI okButtonText;
+    private string okDefaultLabel = "OK";
 
     [System.Serializable]
     public class SADXConfig
     {
         public string sadxApworld;
-        public string sadxModManager;
         public string sadxAP;
+        public string sadxModInstaller;
+
         public string[] steamSearchPaths;
         public string[] apSearchPaths;
     }
 
     void Start()
     {
-        sadxPath = GetSADXPath();
         StartCoroutine(LoadRemoteConfig());
-
-        if (infoPanel != null)
-            infoPanel.SetActive(false);
-
-        if (infoOkButton != null)
-            infoOkButton.onClick.AddListener(CloseInfoPanel);
-
-        if (secondLaunchToggle != null)
-            secondLaunchToggle.isOn = false;
 
         if (confirmationPanel != null)
             confirmationPanel.SetActive(false);
@@ -82,762 +82,429 @@ public class SADXManualDL : MonoBehaviour
         if (cancelButton != null)
             cancelButton.onClick.AddListener(OnCancel);
 
-        if (removeAPModsOnlyToggle != null)
-            removeAPModsOnlyToggle.isOn = true;
+        if (infoPanel != null)
+            infoPanel.SetActive(false);
 
-        if (fullCleanToggle != null)
-            fullCleanToggle.isOn = false;
+        if (infoOkButton != null)
+            infoOkButton.onClick.AddListener(CloseInfoPanel);
 
-        if (fullCleanToggle != null)
-            fullCleanToggle.onValueChanged.AddListener(OnFullCleanChanged);
-    }
+        if (installAPWorldToggle != null)
+            installAPWorldToggle.isOn = true;
 
-    void OnFullCleanChanged(bool value)
-    {
-        if (removeAPModsOnlyToggle != null)
+        if (installAPModToggle != null)
+            installAPModToggle.isOn = true;
+
+        if (installModInstallerToggle != null)
+            installModInstallerToggle.isOn = true;
+
+        if (infoText != null)
         {
-            removeAPModsOnlyToggle.isOn = false;
-            removeAPModsOnlyToggle.interactable = !value;
+            infoDefaultFontSize = infoText.fontSize;
+            infoDefaultAutoSizing = infoText.enableAutoSizing;
+        }
+
+        if (infoOkButton != null)
+        {
+            okButtonText = infoOkButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (okButtonText != null)
+                okDefaultLabel = okButtonText.text;
         }
     }
 
-    void ApplySADXConfig()
+    void SetUrlIfNotEmpty(FileDownloader.FileData data, string url)
+    {
+        if (data != null && !string.IsNullOrEmpty(url))
+            data.url = url;
+    }
+
+    void ApplyConfig()
     {
         if (remoteConfig == null)
             return;
 
-        sadxApworld.url = remoteConfig.sadxApworld;
-        sadxModManager.url = remoteConfig.sadxModManager;
-        sadxAP.url = remoteConfig.sadxAP;
+        SetUrlIfNotEmpty(sadxApworld, remoteConfig.sadxApworld);
+        SetUrlIfNotEmpty(sadxAP, remoteConfig.sadxAP);
+        SetUrlIfNotEmpty(sadxModInstaller, remoteConfig.sadxModInstaller);
     }
+
+    // =====================================================================
+    // CONFIRMATION
+    // =====================================================================
 
     public void RunSetup()
     {
         ShowConfirmation("Are you sure you want to setup?", "Setup");
     }
 
-    public void RevertAll()
-    {
-        ShowConfirmation("Are you sure you want to revert?", "Revert");
-    }
-
     private void ShowConfirmation(string message, string action)
     {
         pendingAction = action;
-        confirmationMessage.text = message;
-        confirmationPanel.SetActive(true);
+        if (confirmationMessage != null)
+            confirmationMessage.text = message;
+        if (confirmationPanel != null)
+            confirmationPanel.SetActive(true);
     }
 
     private void OnConfirm()
     {
-        confirmationPanel.SetActive(false);
-
-        if (string.IsNullOrEmpty(pendingAction))
-            return;
+        if (confirmationPanel != null)
+            confirmationPanel.SetActive(false);
 
         switch (pendingAction)
         {
             case "Setup":
                 ExecuteSetup();
                 break;
-
-            case "Revert":
-                ExecuteRevert();
-                break;
-
-            case "ForceFullClean":
-                ExecuteRevert();
-                break;
         }
     }
 
     private void OnCancel()
     {
-        confirmationPanel.SetActive(false);
-        pendingFullCleanConfirmation = false;
+        if (confirmationPanel != null)
+            confirmationPanel.SetActive(false);
         pendingAction = "";
     }
 
-    // =========================================================
-    // SETUP (inspiré de REPOManualDL : détection du nombre de
-    // composants sélectionnés + flows dédiés "Only" quand un
-    // seul composant est coché, sinon flow complet)
-    // =========================================================
+    // =====================================================================
+    // SETUP
+    // =====================================================================
 
     private void ExecuteSetup()
     {
-        sadxPath = GetSADXPath();
+        gamePath = GetGamePath();
 
-        bool apworld = installAPWorldToggle == null || installAPWorldToggle.isOn;
-        bool modManager = installSAModManagerToggle != null && installSAModManagerToggle.isOn;
-        bool archipelago = installSADXArchipelagoToggle == null || installSADXArchipelagoToggle.isOn;
-        bool needsGamePath = modManager || archipelago;
+        bool apworld = installAPWorldToggle != null && installAPWorldToggle.isOn;
+        bool apmod = installAPModToggle != null && installAPModToggle.isOn;
+        bool installer = installModInstallerToggle != null && installModInstallerToggle.isOn;
 
-        if (needsGamePath && (string.IsNullOrEmpty(sadxPath) || !Directory.Exists(sadxPath)))
-        {
-            ShowInfo("SADX path not found. Please check your installation.");
-            return;
-        }
+        bool needsGamePath = apmod || installer;
 
-        int count =
-            (apworld ? 1 : 0) +
-            (modManager ? 1 : 0) +
-            (archipelago ? 1 : 0);
-
-        if (apworld && count == 1) { StartCoroutine(APWorldOnlyFlow()); return; }
-        if (modManager && count == 1) { StartCoroutine(SAModManagerOnlyFlow()); return; }
-        if (archipelago && count == 1) { StartCoroutine(SADXArchipelagoOnlyFlow()); return; }
-
-        if (count == 0)
+        if (!needsGamePath && !apworld)
         {
             ShowInfo("Please select at least one component to install.");
             return;
         }
 
-        StartCoroutine(InstallFlow());
+        if (needsGamePath && (string.IsNullOrEmpty(gamePath) || !Directory.Exists(gamePath)))
+        {
+            ShowInfo("Game not found on Steam. Please check your installation.");
+            return;
+        }
+
+        StartCoroutine(SetupRoutine(apworld, apmod, installer));
     }
 
-    IEnumerator APWorldOnlyFlow()
+    IEnumerator SetupRoutine(bool apworld, bool apmod, bool installer)
     {
-        yield return new WaitUntil(() => configLoaded);
+        // The downpatcher instructions are shown right after the user confirmed
+        if (installer)
+            yield return ModInstallerInstructionsCountdown();
 
-        ShowInfo("Installing APWorld...");
-        yield return new WaitForSeconds(1f);
+        yield return InstallFlow(apworld, apmod, installer);
+    }
 
-        yield return InstallAPWorld();
-
-        if (!lastApWorldInstallSuccess)
+    // Shows the instructions with a countdown on the OK button (not clickable during it),
+    // then waits for the user to press OK.
+    IEnumerator ModInstallerInstructionsCountdown()
+    {
+        if (infoPanel == null || infoText == null)
             yield break;
 
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
+        ShowInfo(ModInstallerInstructions);
+        infoText.enableAutoSizing = false;
+        infoText.fontSize = 22f;
+
+        if (infoOkButton != null)
+            infoOkButton.interactable = false;
+
+        for (int i = 10; i >= 1; i--)
         {
-            LaunchSAModManager();
-            yield return new WaitForSeconds(2f);
+            SetOkLabel(i.ToString());
+            yield return new WaitForSeconds(1f);
         }
 
-        ShowInfo("Installation complete!");
+        SetOkLabel(okDefaultLabel);
+
+        if (infoOkButton != null)
+            infoOkButton.interactable = true;
+
+        // Wait until the user presses OK (it closes the panel)
+        while (infoPanel != null && infoPanel.activeSelf)
+            yield return null;
     }
 
-    IEnumerator SAModManagerOnlyFlow()
+    void SetOkLabel(string label)
     {
-        yield return new WaitUntil(() => configLoaded);
-
-        ShowInfo("Installing SAModManager...");
-        yield return InstallSAModManager();
-
-        CreateVersionFile(sadxApworld.url, sadxModManager.url, sadxAP.url);
-
-        if (secondLaunchToggle != null && secondLaunchToggle.isOn)
-        {
-            if (string.IsNullOrEmpty(sadxPath))
-            {
-                ShowInfo("SADX path not found. Cannot launch SAModManager.");
-                yield break;
-            }
-
-            ShowInfo("Launching SAModManager...");
-            LaunchSAModManager();
-            yield return new WaitForSeconds(2f);
-        }
-
-        ShowInfo("Installation complete!");
+        if (okButtonText != null)
+            okButtonText.text = label;
     }
 
-    IEnumerator SADXArchipelagoOnlyFlow()
+    IEnumerator InstallFlow(bool apworld, bool apmod, bool installer)
     {
-        yield return new WaitUntil(() => configLoaded);
-
-        ShowInfo("Installing SADX Archipelago...");
-        yield return InstallSADXArchipelago();
-
-        CreateVersionFile(sadxApworld.url, sadxModManager.url, sadxAP.url);
-
-        if (secondLaunchToggle != null && secondLaunchToggle.isOn)
-        {
-            if (string.IsNullOrEmpty(sadxPath))
-            {
-                ShowInfo("SADX path not found. Cannot launch SAModManager.");
-                yield break;
-            }
-
-            ShowInfo("Launching SAModManager...");
-            LaunchSAModManager();
-            yield return new WaitForSeconds(2f);
-        }
-
-        ShowInfo("Installation complete!");
-    }
-
-    private void ExecuteRevert()
-    {
-        sadxPath = GetSADXPath();
-
-        bool removeAP = removeAPModsOnlyToggle != null && removeAPModsOnlyToggle.isOn;
-        bool fullClean = fullCleanToggle != null && fullCleanToggle.isOn;
-
-        if (!removeAP && !fullClean)
-        {
-            ShowInfo("Please select at least one revert option.");
-            return;
-        }
-
-        if (removeAP)
-        {
-            CleanupProcesses();
-
-            if (string.IsNullOrEmpty(sadxPath))
-            {
-                ShowInfo("SADX path not found. Cannot remove AP mods.");
-                return;
-            }
-
-            ShowInfo("Removing AP mods...");
-
-            string modsPath = Path.Combine(sadxPath, "mods");
-            if (Directory.Exists(modsPath))
-            {
-                SafeDeleteDirectory(Path.Combine(modsPath, "SADX_Archipelago"));
-            }
-
-            DeleteOldVersionFiles();
-
-            ShowInfo("AP mods removed successfully!");
-            return;
-        }
-
-        if (string.IsNullOrEmpty(sadxPath))
-        {
-            ShowInfo("SADX path not found. Cannot perform full clean.");
-            return;
-        }
-
-        bool hasOtherMods = HasOtherMods(Path.Combine(sadxPath, "mods"));
-
-        if (hasOtherMods && !pendingFullCleanConfirmation)
-        {
-            pendingFullCleanConfirmation = true;
-
-            ShowConfirmation(
-                "Other mods were detected.\nDo you REALLY want to fully delete mods and SAModManager?",
-                "ForceFullClean"
-            );
-            return;
-        }
-
-        pendingFullCleanConfirmation = false;
+        while (!configLoaded)
+            yield return null;
 
         CleanupProcesses();
 
-        ShowInfo("Removing mods...");
-
-        string modsPathFull = Path.Combine(sadxPath, "mods");
-        SafeDeleteDirectory(modsPathFull);
-        SafeDeleteFile(Path.Combine(sadxPath, "SAModManager.exe"));
-
-        DeleteOldVersionFiles();
-
-        if (fullClean)
+        // 1) Mod installer (sadx_setup.exe): download into the game folder, run it, wait for it to be closed
+        if (installer)
         {
-            ShowInfo("Cleaning SADX...");
+            ShowInfo("Downloading the mod installer...");
 
-            string systemPath = Path.Combine(sadxPath, "system");
-            if (Directory.Exists(systemPath))
+            yield return InstallSingleFile(sadxModInstaller, ModInstallerFileName, gamePath, ModInstallerFileName);
+
+            if (!lastSingleFileSuccess)
             {
-                string chrmodelsDll = Path.Combine(systemPath, "CHRMODELS.dll");
-                string chrmodelsOrigDll = Path.Combine(systemPath, "CHRMODELS_orig.dll");
-
-                try
-                {
-                    if (File.Exists(chrmodelsDll))
-                        File.Delete(chrmodelsDll);
-
-                    if (File.Exists(chrmodelsOrigDll))
-                        File.Move(chrmodelsOrigDll, chrmodelsDll);
-                }
-                catch (System.Exception e)
-                {
-                    UnityEngine.Debug.LogWarning("Could not restore CHRMODELS.dll: " + e.Message);
-                }
-            }
-
-            ShowInfo("Full clean completed!");
-        }
-        else
-        {
-            ShowInfo("Revert completed!");
-        }
-    }
-
-    bool HasOtherMods(string modsPath)
-    {
-        if (!Directory.Exists(modsPath))
-            return false;
-
-        // Whitelist of folders that should not be considered as "other mods"
-        string[] whitelistedDirs = new string[] { ".modloader", "SADX_Archipelago" };
-
-        try
-        {
-            string[] dirs = Directory.GetDirectories(modsPath);
-
-            foreach (string dir in dirs)
-            {
-                string dirName = Path.GetFileName(dir);
-
-                // Check if directory is in whitelist
-                bool isWhitelisted = false;
-                foreach (string whitelisted in whitelistedDirs)
-                {
-                    if (dirName == whitelisted)
-                    {
-                        isWhitelisted = true;
-                        break;
-                    }
-                }
-
-                if (!isWhitelisted)
-                {
-                    UnityEngine.Debug.Log("Other mod detected: " + dirName);
-                    return true;
-                }
-            }
-
-            string[] files = Directory.GetFiles(modsPath);
-            foreach (string file in files)
-            {
-                string fileName = Path.GetFileName(file);
-                UnityEngine.Debug.Log("Other file detected in mods: " + fileName);
-                return true;
-            }
-
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    IEnumerator InstallFlow()
-    {
-        if (installAPWorldToggle == null || installAPWorldToggle.isOn)
-        {
-            ShowInfo("Installing APWorld...");
-            yield return InstallAPWorld();
-        }
-
-        if (installSAModManagerToggle != null && installSAModManagerToggle.isOn)
-        {
-            ShowInfo("Installing SAModManager...");
-            yield return InstallSAModManager();
-        }
-
-        if (installSADXArchipelagoToggle == null || installSADXArchipelagoToggle.isOn)
-        {
-            ShowInfo("Installing AP Mod...");
-            yield return InstallSADXArchipelago();
-        }
-
-        CreateVersionFile(sadxApworld.url, sadxModManager.url, sadxAP.url);
-
-        if (secondLaunchToggle != null && secondLaunchToggle.isOn)
-        {
-            if (string.IsNullOrEmpty(sadxPath))
-            {
-                ShowInfo("SADX path not found. Cannot launch SAModManager.");
+                ShowInfo("ERROR: Mod installer download failed!");
                 yield break;
             }
 
-            ShowInfo("Launching SAModManager...");
-            LaunchSAModManager();
+            ShowInfo("Waiting for the installer to be closed...");
 
-            yield return new WaitForSeconds(2f);
+            Process installerProcess = LaunchProcess(Path.Combine(gamePath, ModInstallerFileName), gamePath, true);
+
+            if (installerProcess == null)
+                yield break;
+
+            while (!HasExitedSafe(installerProcess))
+                yield return new WaitForSeconds(0.5f);
+
+            UnityEngine.Debug.Log("sadx_setup.exe closed");
+        }
+
+        // 2) AP mod (zip -> content goes into <game>\mods)
+        if (apmod)
+        {
+            ShowInfo("Installing AP mod...");
+
+            yield return InstallApModZip();
+
+            if (!lastZipInstallSuccess)
+                yield break;
+        }
+
+        // 3) APWorld
+        if (apworld)
+        {
+            ShowInfo("Installing APWorld...");
+            yield return InstallAPWorld();
+
+            if (!lastApWorldInstallSuccess)
+                yield break;
+        }
+
+        // 4) Open SAModManager once the installer has been closed
+        if (installer)
+        {
+            string managerPath = Path.Combine(gamePath, ModManagerExeName);
+
+            if (!File.Exists(managerPath))
+            {
+                ShowInfo("Installation complete, but " + ModManagerExeName + " was not found:\n" + managerPath);
+                yield break;
+            }
+
+            LaunchProcess(managerPath, gamePath, false);
         }
 
         ShowInfo("Installation complete!");
     }
 
-    IEnumerator InstallAPWorld()
+    IEnumerator InstallApModZip()
     {
-        lastApWorldInstallSuccess = false;
+        lastZipInstallSuccess = false;
 
-        while (!configLoaded)
+        if (sadxAP == null || string.IsNullOrEmpty(sadxAP.url))
         {
-            UnityEngine.Debug.Log("Waiting for config to load...");
-            yield return new WaitForSeconds(0.5f);
-        }
-
-        UnityEngine.Debug.Log("Config loaded. APWorld URL: " + sadxApworld.url);
-
-        if (string.IsNullOrEmpty(sadxApworld.url))
-        {
-            ShowInfo("ERROR: APWorld URL is empty!");
-            UnityEngine.Debug.LogError("APWorld URL not set!");
+            ShowInfo("ERROR: AP mod URL is empty!");
             yield break;
         }
 
-        string fileName = sadxApworld.fileName;
-        if (string.IsNullOrEmpty(fileName))
-        {
-            fileName = sadxApworld.url.Substring(sadxApworld.url.LastIndexOf('/') + 1);
-
-            if (fileName.Contains("?"))
-                fileName = fileName.Substring(0, fileName.IndexOf("?"));
-
-            UnityEngine.Debug.Log("Extracted filename from URL: " + fileName);
-        }
-
-        string localPath = Path.Combine(Application.persistentDataPath, fileName);
-
-        UnityEngine.Debug.Log("Downloading APWorld from: " + sadxApworld.url);
-        UnityEngine.Debug.Log("Saving to: " + localPath);
-
-        yield return DownloadFile(sadxApworld.url, localPath);
-
-        if (!File.Exists(localPath))
-        {
-            UnityEngine.Debug.LogError("Download failed: file not found at " + localPath);
-            ShowInfo("ERROR: APWorld download failed!");
-            yield break;
-        }
-
-        UnityEngine.Debug.Log("File downloaded successfully: " + localPath);
-
-        string customWorldsDir = GetApCustomWorldsPath();
-
-        if (string.IsNullOrEmpty(customWorldsDir))
-        {
-            ShowInfo("Archipelago directory not found. Please report it on the Discord server.");
-            UnityEngine.Debug.LogError("No existing custom_worlds folder found, installation cancelled.");
-            DeleteTempFile(localPath);
-            yield break;
-        }
-
-        string target = Path.Combine(customWorldsDir, fileName);
-        UnityEngine.Debug.Log("Using target path: " + target);
-
-        if (File.Exists(target))
-        {
-            try
-            {
-                File.Delete(target);
-                UnityEngine.Debug.Log("Deleted old apworld file");
-            }
-            catch { }
-        }
-
-        try
-        {
-            File.Copy(localPath, target, true);
-
-            UnityEngine.Debug.Log("APWorld file copied to: " + target);
-
-            ShowInfo("APWorld installed successfully!");
-            lastApWorldInstallSuccess = true;
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Failed to copy APWorld: " + e.Message);
-            ShowInfo("ERROR: Failed to install APWorld\n" + e.Message);
-            DeleteTempFile(localPath);
-            yield break;
-        }
-
-        DeleteTempFile(localPath);
-    }
-
-    void DeleteTempFile(string localPath)
-    {
-        try
-        {
-            if (File.Exists(localPath))
-            {
-                File.Delete(localPath);
-                UnityEngine.Debug.Log("Cleaned up temporary APWorld file: " + localPath);
-            }
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogWarning("Could not delete temporary APWorld file: " + e.Message);
-        }
-    }
-
-    IEnumerator DownloadFile(string url, string savePath)
-    {
-        UnityEngine.Debug.Log("Starting download from: " + url);
-
-        using (UnityEngine.Networking.UnityWebRequest request = UnityEngine.Networking.UnityWebRequest.Get(url))
-        {
-            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerFile(savePath);
-
-            yield return request.SendWebRequest();
-
-            if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
-            {
-                UnityEngine.Debug.LogError("Download error: " + request.error);
-            }
-            else
-            {
-                UnityEngine.Debug.Log("Download complete!");
-            }
-        }
-    }
-
-    IEnumerator InstallSAModManager()
-    {
-        while (!configLoaded)
-            yield return null;
-
-        string extractPath = Path.Combine(Application.persistentDataPath, "SAModManagerTemp");
-        yield return downloader.DownloadAndExtract(sadxModManager, Application.persistentDataPath, extractPath);
-
-        // Look for "Preloaded-SAModManager" folder in extracted contents
-        string sourceFolder = Path.Combine(extractPath, "Preloaded-SAModManager");
-
-        if (Directory.Exists(sourceFolder))
-        {
-            if (string.IsNullOrEmpty(sadxPath))
-            {
-                ShowInfo("SADX path not found. Cannot install SAModManager.");
-                SafeDeleteDirectory(extractPath);
-                yield break;
-            }
-
-            // Copy contents of Preloaded-SAModManager to SADX directory
-            CopyDirectory(sourceFolder, sadxPath);
-            UnityEngine.Debug.Log("Copied SAModManager contents to SADX directory");
-        }
-        else
-        {
-            UnityEngine.Debug.LogWarning("Preloaded-SAModManager folder not found in extracted content");
-        }
-
+        string extractPath = Path.Combine(Application.persistentDataPath, "SADXAPTemp");
         SafeDeleteDirectory(extractPath);
-    }
 
-    IEnumerator InstallSADXArchipelago()
-    {
-        while (!configLoaded)
-            yield return null;
-
-        if (string.IsNullOrEmpty(sadxPath))
-        {
-            ShowInfo("SADX path not found. Cannot install SADX Archipelago.");
-            yield break;
-        }
-
-        string extractPath = Path.Combine(Application.persistentDataPath, "SADXArchipelagoTemp");
         yield return downloader.DownloadAndExtract(sadxAP, Application.persistentDataPath, extractPath);
 
-        string modsPath = Path.Combine(sadxPath, "mods");
-        Directory.CreateDirectory(modsPath);
-
-        // Look for SADX_Archipelago folder and copy it to mods directory
-        string sourceFolder = Path.Combine(extractPath, "SADX_Archipelago");
-
-        if (Directory.Exists(sourceFolder))
+        if (!Directory.Exists(extractPath))
         {
-            string targetFolder = Path.Combine(modsPath, "SADX_Archipelago");
-
-            // Remove existing folder if it exists
-            if (Directory.Exists(targetFolder))
-            {
-                SafeDeleteDirectory(targetFolder);
-            }
-
-            // Copy the entire folder
-            CopyDirectory(sourceFolder, targetFolder);
-            UnityEngine.Debug.Log("Copied SADX_Archipelago folder to mods");
-        }
-        else
-        {
-            UnityEngine.Debug.LogWarning("SADX_Archipelago folder not found in extracted content");
-        }
-
-        SafeDeleteDirectory(extractPath);
-    }
-
-    IEnumerator LoadRemoteConfig()
-    {
-        string url = "https://raw.githubusercontent.com/quackexclamationmark/Archipelago-Setup-Tool/refs/heads/main/RemoteConfig/config.json";
-
-        UnityEngine.Networking.UnityWebRequest request = UnityEngine.Networking.UnityWebRequest.Get(url);
-        yield return request.SendWebRequest();
-
-        if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
-        {
-            UnityEngine.Debug.LogWarning("Config load failed (this is OK, config is optional): " + request.error);
-            configLoaded = true;
+            ShowInfo("ERROR: AP mod download failed!");
             yield break;
         }
 
         try
         {
-            remoteConfig = JsonUtility.FromJson<SADXConfig>(request.downloadHandler.text);
-            UnityEngine.Debug.Log("Remote config loaded successfully");
-            ApplySADXConfig();
+            string modsDir = Path.Combine(gamePath, ModsDirName);
+            Directory.CreateDirectory(modsDir); // created if it does not exist
+
+            // The content of the zip goes directly into the mods folder
+            MoveDirectory(extractPath, modsDir);
+
+            UnityEngine.Debug.Log("AP mod installed in: " + modsDir);
+            lastZipInstallSuccess = true;
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogWarning("Config parsing failed (this is OK, config is optional): " + e.Message);
+            UnityEngine.Debug.LogError("Failed to install AP mod: " + e.Message);
+            ShowInfo("ERROR: Failed to install AP mod.\n" + e.Message);
         }
 
-        configLoaded = true;
-
-        sadxPath = GetSADXPath();
+        SafeDeleteDirectory(extractPath);
     }
 
-    void LaunchSAModManager()
-    {
-        if (string.IsNullOrEmpty(sadxPath))
-        {
-            ShowInfo("Error: SADX path not found.");
-            return;
-        }
+    // =====================================================================
+    // PROCESSES
+    // =====================================================================
 
-        string exePath = Path.Combine(sadxPath, "SAModManager.exe");
-
-        if (File.Exists(exePath))
-        {
-            try
-            {
-                sadxProcess = Process.Start(exePath);
-                UnityEngine.Debug.Log("SAModManager launched successfully!");
-            }
-            catch (System.Exception e)
-            {
-                ShowInfo("Error launching SAModManager:\n" + e.Message);
-                UnityEngine.Debug.LogError("Launch error: " + e);
-            }
-        }
-        else
-        {
-            ShowInfo("Error: SAModManager.exe not found at:\n" + exePath);
-        }
-    }
-
-    void CloseSAModManager()
+    // Starts an executable. Returns null (after showing an error) if it could not be started.
+    Process LaunchProcess(string exePath, string workingDir, bool asAdmin)
     {
         try
         {
-            if (sadxProcess != null && !sadxProcess.HasExited)
+            if (!File.Exists(exePath))
             {
-                sadxProcess.Kill();
-                sadxProcess.Dispose();
-                sadxProcess = null;
+                ShowInfo("ERROR: file not found:\n" + exePath);
+                return null;
             }
+
+            ProcessStartInfo startInfo = new ProcessStartInfo(exePath);
+            startInfo.WorkingDirectory = workingDir;
+            startInfo.UseShellExecute = true;
+
+            if (asAdmin)
+                startInfo.Verb = "runas";
+
+            Process p = Process.Start(startInfo);
+            UnityEngine.Debug.Log("Launched: " + exePath);
+            return p;
         }
-        catch { }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            // 1223 = the user cancelled the UAC prompt
+            if (e.NativeErrorCode == 1223)
+                ShowInfo("ERROR: " + Path.GetFileName(exePath) + " was not launched (administrator permission refused).");
+            else
+                ShowInfo("ERROR: " + Path.GetFileName(exePath) + " could not be launched.\n" + e.Message);
+            return null;
+        }
+        catch (System.Exception e)
+        {
+            ShowInfo("ERROR: " + Path.GetFileName(exePath) + " could not be launched.\n" + e.Message);
+            return null;
+        }
+    }
+
+    bool HasExitedSafe(Process p)
+    {
+        try { return p == null || p.HasExited; }
+        catch { return true; }
     }
 
     void CleanupProcesses()
     {
-        CloseSAModManager();
-    }
+        string[] names = new string[] { "sadx_setup", "SAModManager" };
 
-    void SafeDeleteFile(string path)
-    {
-        StartCoroutine(DeleteFileForce(path));
-    }
-
-    IEnumerator DeleteFileForce(string path)
-    {
-        float timer = 0f;
-
-        while (File.Exists(path) && timer < 6f)
+        foreach (string name in names)
         {
             try
             {
-                File.SetAttributes(path, FileAttributes.Normal);
-                File.Delete(path);
-
-                if (!File.Exists(path))
-                    yield break;
-            }
-            catch { }
-
-            timer += 0.5f;
-            yield return new WaitForSeconds(0.5f);
-        }
-    }
-
-    void SafeDeleteDirectory(string path)
-    {
-        if (!Directory.Exists(path))
-            return;
-
-        try
-        {
-            Directory.Delete(path, true);
-        }
-        catch
-        {
-            try
-            {
-                foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
+                foreach (Process p in Process.GetProcessesByName(name))
                 {
-                    try
-                    {
-                        File.SetAttributes(file, FileAttributes.Normal);
-                        File.Delete(file);
-                    }
-                    catch { }
+                    try { p.Kill(); } catch { }
                 }
-                Directory.Delete(path, true);
             }
             catch { }
         }
     }
 
-    void CopyDirectory(string source, string target)
-    {
-        if (!Directory.Exists(source))
-            return;
+    // =====================================================================
+    // SINGLE FILE
+    // =====================================================================
 
-        if (!Directory.Exists(target))
-            Directory.CreateDirectory(target);
+    string ResolveFileName(FileDownloader.FileData data, string defaultName)
+    {
+        if (data == null)
+            return defaultName;
+
+        if (!string.IsNullOrEmpty(data.fileName))
+            return data.fileName;
+
+        if (!string.IsNullOrEmpty(data.url))
+            return GetFileNameFromUrl(data.url, defaultName);
+
+        return defaultName;
+    }
+
+    string GetFileNameFromUrl(string url, string fallback)
+    {
+        try
+        {
+            string name = url.Substring(url.LastIndexOf('/') + 1);
+
+            if (name.Contains("?"))
+                name = name.Substring(0, name.IndexOf("?"));
+
+            if (!string.IsNullOrEmpty(name))
+                return name;
+        }
+        catch { }
+
+        return fallback;
+    }
+
+    IEnumerator InstallSingleFile(FileDownloader.FileData data, string defaultName, string targetDir, string forcedFileName = null)
+    {
+        lastSingleFileSuccess = false;
+
+        if (data == null || string.IsNullOrEmpty(data.url))
+        {
+            UnityEngine.Debug.LogError("URL not set for " + defaultName);
+            yield break;
+        }
+
+        string fileName = !string.IsNullOrEmpty(forcedFileName) ? forcedFileName : ResolveFileName(data, defaultName);
+
+        string tempDir = Path.Combine(Application.persistentDataPath, "SADXSingleTemp");
+        SafeDeleteDirectory(tempDir);
+        Directory.CreateDirectory(tempDir);
+
+        string tempFile = Path.Combine(tempDir, fileName);
+
+        yield return DownloadFile(data.url, tempFile);
+
+        if (!lastDownloadSuccess || !File.Exists(tempFile))
+        {
+            SafeDeleteDirectory(tempDir);
+            yield break;
+        }
 
         try
         {
-            foreach (string file in Directory.GetFiles(source))
-            {
-                string destFile = Path.Combine(target, Path.GetFileName(file));
-                File.Copy(file, destFile, true);
-            }
+            Directory.CreateDirectory(targetDir);
+            string target = Path.Combine(targetDir, fileName);
 
-            foreach (string dir in Directory.GetDirectories(source))
-            {
-                string destDir = Path.Combine(target, Path.GetFileName(dir));
-                CopyDirectory(dir, destDir);
-            }
+            File.Copy(tempFile, target, true);
+            UnityEngine.Debug.Log("Installed " + fileName + " to " + target);
+            lastSingleFileSuccess = true;
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogError("Error copying directory: " + e.Message);
+            UnityEngine.Debug.LogError("Failed to copy " + fileName + ": " + e.Message);
         }
+
+        SafeDeleteDirectory(tempDir);
     }
 
-    void MoveDirectory(string source, string target)
-    {
-        if (!Directory.Exists(source))
-            return;
-
-        try
-        {
-            CopyDirectory(source, target);
-            SafeDeleteDirectory(source);
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error moving directory: " + e.Message);
-        }
-    }
+    // =====================================================================
+    // UI
+    // =====================================================================
 
     void ShowInfo(string message)
     {
         if (infoPanel == null || infoText == null)
             return;
 
+        infoText.enableAutoSizing = infoDefaultAutoSizing;
+        infoText.fontSize = infoDefaultFontSize;
         infoText.text = message;
         infoPanel.SetActive(true);
     }
@@ -848,7 +515,168 @@ public class SADXManualDL : MonoBehaviour
             infoPanel.SetActive(false);
     }
 
-    string GetSADXPath()
+    public void QuitLauncher()
+    {
+        Application.Quit();
+    }
+
+    // =====================================================================
+    // APWORLD
+    // =====================================================================
+
+    IEnumerator InstallAPWorld()
+    {
+        lastApWorldInstallSuccess = false;
+
+        while (!configLoaded)
+            yield return new WaitForSeconds(0.5f);
+
+        if (sadxApworld == null || string.IsNullOrEmpty(sadxApworld.url))
+        {
+            ShowInfo("ERROR: APWorld URL is empty!");
+            yield break;
+        }
+
+        string fileName = ResolveFileName(sadxApworld, ApWorldDefaultName);
+        string localPath = Path.Combine(Application.persistentDataPath, fileName);
+
+        yield return DownloadFile(sadxApworld.url, localPath);
+
+        if (!lastDownloadSuccess || !File.Exists(localPath))
+        {
+            ShowInfo("ERROR: APWorld download failed!");
+            yield break;
+        }
+
+        string customWorldsDir = GetApCustomWorldsPath();
+
+        if (string.IsNullOrEmpty(customWorldsDir))
+        {
+            ShowInfo("Archipelago directory not found. Please report it on the Discord server.");
+            DeleteTempFile(localPath);
+            yield break;
+        }
+
+        string target = Path.Combine(customWorldsDir, fileName);
+
+        try
+        {
+            if (File.Exists(target))
+                File.Delete(target);
+
+            File.Copy(localPath, target, true);
+            UnityEngine.Debug.Log("APWorld file copied to: " + target);
+            lastApWorldInstallSuccess = true;
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("Failed to copy APWorld: " + e.Message);
+            ShowInfo("ERROR: Failed to install APWorld\n" + e.Message);
+        }
+
+        DeleteTempFile(localPath);
+    }
+
+    void DeleteTempFile(string localPath)
+    {
+        try
+        {
+            if (File.Exists(localPath))
+                File.Delete(localPath);
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogWarning("Could not delete temporary file: " + e.Message);
+        }
+    }
+
+    IEnumerator DownloadFile(string url, string savePath)
+    {
+        lastDownloadSuccess = false;
+
+        UnityEngine.Debug.Log("Starting download from: " + url);
+
+        try
+        {
+            string dir = Path.GetDirectoryName(savePath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+
+            if (File.Exists(savePath))
+                File.Delete(savePath);
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogWarning("Could not prepare download path: " + e.Message);
+        }
+
+        using (UnityEngine.Networking.UnityWebRequest request = UnityEngine.Networking.UnityWebRequest.Get(url))
+        {
+            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerFile(savePath);
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                UnityEngine.Debug.LogError("Download error: " + request.error);
+                UnityEngine.Debug.LogError("Response code: " + request.responseCode);
+            }
+            else
+            {
+                lastDownloadSuccess = true;
+                UnityEngine.Debug.Log("Download complete! File size: " + new System.IO.FileInfo(savePath).Length + " bytes");
+            }
+        }
+    }
+
+    // =====================================================================
+    // FILE HELPERS
+    // =====================================================================
+
+    void SafeDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, true);
+        }
+        catch { }
+    }
+
+    void MoveDirectory(string source, string target)
+    {
+        if (!Directory.Exists(source))
+            return;
+
+        Directory.CreateDirectory(target);
+
+        foreach (string dir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(dir.Replace(source, target));
+
+        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string dest = file.Replace(source, target);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+
+            if (File.Exists(dest))
+                File.Delete(dest);
+
+            File.Move(file, dest);
+        }
+
+        try
+        {
+            Directory.Delete(source, true);
+        }
+        catch { }
+    }
+
+    // =====================================================================
+    // PATHS / REMOTE CONFIG
+    // =====================================================================
+
+    string GetGamePath()
     {
         string[] quickPaths = new string[]
         {
@@ -873,9 +701,7 @@ public class SADXManualDL : MonoBehaviour
         {
             try
             {
-                System.IO.DriveInfo[] drives = System.IO.DriveInfo.GetDrives();
-
-                foreach (System.IO.DriveInfo drive in drives)
+                foreach (System.IO.DriveInfo drive in System.IO.DriveInfo.GetDrives())
                 {
                     if (drive.DriveType != System.IO.DriveType.Fixed)
                         continue;
@@ -905,99 +731,34 @@ public class SADXManualDL : MonoBehaviour
         return "";
     }
 
-    // =========================================================
-    // VERSION FILE MANAGEMENT
-    // =========================================================
-
-    void CreateVersionFile(string apworldUrl, string modManagerUrl, string sadxArchipelagoUrl)
+    IEnumerator LoadRemoteConfig()
     {
-        try
+        string url = "https://raw.githubusercontent.com/quackexclamationmark/Archipelago-Setup-Tool/refs/heads/main/RemoteConfig/config.json";
+
+        UnityEngine.Networking.UnityWebRequest request = UnityEngine.Networking.UnityWebRequest.Get(url);
+        yield return request.SendWebRequest();
+
+        if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
         {
-            string apworldVersion = ExtractVersionFromUrl(apworldUrl);
-            string modManagerVersion = ExtractVersionFromUrl(modManagerUrl);
-            string sadxArchipelagoVersion = ExtractVersionFromUrl(sadxArchipelagoUrl);
-
-            string versionFileName = "SADX Archipelago Version " + sadxArchipelagoVersion + ".txt";
-            string content = "Archipelago Setup Tool by quack!\n";
-            content += "https://github.com/quackexclamationmark/Archipelago-Setup-Tool\n";
-            content += "\n";
-            content += "=== APWORLD ===\n";
-            content += "Downloaded from: " + apworldUrl + "\n";
-            content += "Version: " + apworldVersion + "\n";
-            content += "\n";
-            content += "=== SA MOD MANAGER ===\n";
-            content += "Downloaded from: " + modManagerUrl + "\n";
-            content += "Version: " + modManagerVersion + "\n";
-            content += "\n";
-            content += "=== SADX ARCHIPELAGO ===\n";
-            content += "Downloaded from: " + sadxArchipelagoUrl + "\n";
-            content += "Version: " + sadxArchipelagoVersion + "\n";
-            content += "\n";
-            content += "Downloaded at: " + System.DateTime.Now + "\n";
-
-            DeleteOldVersionFiles();
-
-            if (!string.IsNullOrEmpty(sadxPath))
-            {
-                string rootVersionPath = Path.Combine(sadxPath, versionFileName);
-                File.WriteAllText(rootVersionPath, content);
-                UnityEngine.Debug.Log("Version file created in root: " + rootVersionPath);
-            }
+            UnityEngine.Debug.LogWarning("Config load failed: " + request.error);
+            ApplyConfig();
+            configLoaded = true;
+            yield break;
         }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error creating version file: " + e.Message);
-        }
-    }
-
-    void DeleteOldVersionFiles()
-    {
-        if (string.IsNullOrEmpty(sadxPath))
-            return;
 
         try
         {
-            System.Text.RegularExpressions.Regex pattern = new System.Text.RegularExpressions.Regex(@"SADX Archipelago Version .+\.txt");
-
-            string[] rootFiles = Directory.GetFiles(sadxPath);
-            foreach (string file in rootFiles)
-            {
-                string fileName = Path.GetFileName(file);
-                if (pattern.IsMatch(fileName))
-                {
-                    try
-                    {
-                        File.Delete(file);
-                        UnityEngine.Debug.Log("Deleted old version file: " + fileName);
-                    }
-                    catch (System.Exception e)
-                    {
-                        UnityEngine.Debug.LogWarning("Could not delete old version file: " + e.Message);
-                    }
-                }
-            }
+            remoteConfig = JsonUtility.FromJson<SADXConfig>(request.downloadHandler.text);
+            UnityEngine.Debug.Log("Remote config loaded successfully");
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogError("Error cleaning up old version files: " + e.Message);
+            UnityEngine.Debug.LogWarning("Config parsing failed: " + e.Message);
         }
-    }
 
-    string ExtractVersionFromUrl(string url)
-    {
-        System.Text.RegularExpressions.Regex thunderstorePattern = new System.Text.RegularExpressions.Regex(@"thunderstore\.io/package/download/[^/]+/[^/]+/([^/]+)/?$");
-        System.Text.RegularExpressions.Match thunderstoreMatch = thunderstorePattern.Match(url);
+        ApplyConfig();
 
-        if (thunderstoreMatch.Success)
-            return thunderstoreMatch.Groups[1].Value;
-
-        System.Text.RegularExpressions.Regex githubPattern = new System.Text.RegularExpressions.Regex(@"/releases/download/([^/]+)/");
-        System.Text.RegularExpressions.Match githubMatch = githubPattern.Match(url);
-
-        if (githubMatch.Success)
-            return githubMatch.Groups[1].Value;
-
-        return "Unknown";
+        configLoaded = true;
     }
 
     string GetApCustomWorldsPath()
@@ -1006,9 +767,7 @@ public class SADXManualDL : MonoBehaviour
         {
             try
             {
-                System.IO.DriveInfo[] drives = System.IO.DriveInfo.GetDrives();
-
-                foreach (System.IO.DriveInfo drive in drives)
+                foreach (System.IO.DriveInfo drive in System.IO.DriveInfo.GetDrives())
                 {
                     if (drive.DriveType != System.IO.DriveType.Fixed)
                         continue;

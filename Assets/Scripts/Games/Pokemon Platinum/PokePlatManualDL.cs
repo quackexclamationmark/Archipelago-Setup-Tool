@@ -4,11 +4,19 @@ using TMPro;
 using System.IO;
 using System.Collections;
 using System;
-using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
 
 public class PokePlatManualDL : MonoBehaviour
 {
+    private const string BizHawkSettingsFileName = "config.ini";
+    private const string BizHawkConfigPresetUrl =
+        "https://raw.githubusercontent.com/quackexclamationmark/Archipelago-Setup-Tool/refs/heads/main/RemoteConfig/ConfigFilesPresets/config.in%20(bizhawk)";
+
     public FileDownloader downloader;
+
+    [Header("BIZHAWK (script réutilisable)")]
+    public BizHawkSetupManager bizHawkSetup;
 
     [Header("GAME FILES")]
     public FileDownloader.FileData pokemonplatinumBizHawk;
@@ -36,6 +44,7 @@ public class PokePlatManualDL : MonoBehaviour
     private RemoteConfig remoteConfig;
     private string pendingAction = "";
     private bool lastApWorldInstallSuccess = false;
+    private bool isSetupRunning = false;
 
     [Serializable]
     public class RemoteConfig
@@ -69,9 +78,25 @@ public class PokePlatManualDL : MonoBehaviour
             installApworldToggle.isOn = true;
 
         if (runSetupButton != null)
-            runSetupButton.onClick.AddListener(() => ShowConfirmation("Are you sure you want to setup?", "Setup"));
+            runSetupButton.onClick.AddListener(() => ShowConfirmation("Are you sure you want to run setup?", "Setup"));
 
         StartCoroutine(LoadRemoteConfig());
+    }
+
+    // Initialisé à chaque ouverture de la page pour que le panel BizHawk s'affiche
+    void OnEnable()
+    {
+        if (bizHawkSetup != null)
+        {
+            if (bizHawkSetup.bizHawkToggle == null)
+                bizHawkSetup.bizHawkToggle = installBizToggle;
+
+            bizHawkSetup.Initialize(ShowInfo);
+        }
+        else
+        {
+            UnityEngine.Debug.LogWarning("BizHawkSetupManager is not assigned!");
+        }
     }
 
     void ShowConfirmation(string message, string action)
@@ -92,9 +117,7 @@ public class PokePlatManualDL : MonoBehaviour
             return;
 
         if (pendingAction == "Setup")
-        {
             ExecuteSetup();
-        }
 
         pendingAction = "";
     }
@@ -108,10 +131,14 @@ public class PokePlatManualDL : MonoBehaviour
 
     void ExecuteSetup()
     {
-        bool biz = installBizToggle != null && installBizToggle.isOn;
-        bool apworld = installApworldToggle != null && installApworldToggle.isOn;
+        if (isSetupRunning)
+        {
+            ShowInfo("Setup is already running!");
+            return;
+        }
 
-        int count = (biz ? 1 : 0) + (apworld ? 1 : 0);
+        bool biz = installBizToggle != null && installBizToggle.isOn && installBizToggle.interactable;
+        bool apworld = installApworldToggle != null && installApworldToggle.isOn;
 
         if (!biz && !apworld)
         {
@@ -119,203 +146,67 @@ public class PokePlatManualDL : MonoBehaviour
             return;
         }
 
-        if (biz && count == 1)
-        {
-            StartCoroutine(BizOnlyFlow());
-            return;
-        }
-
-        if (apworld && count == 1)
-        {
-            StartCoroutine(APWorldOnlyFlow());
-            return;
-        }
-
-        StartCoroutine(InstallFlow());
+        StartCoroutine(SetupFlow(biz, apworld));
     }
 
-    IEnumerator APWorldOnlyFlow()
+    IEnumerator SetupFlow(bool biz, bool apworld)
     {
-        yield return new WaitUntil(() => configLoaded);
-
-        ShowInfo("Installing APWorld...");
-        yield return new WaitForSeconds(1f);
-
-        yield return InstallAPWorld();
-
-        if (!lastApWorldInstallSuccess)
-            yield break;
-
-        ShowInfo("Installation complete!");
-    }
-
-    IEnumerator InstallFlow()
-    {
-        if (installBizToggle != null && installBizToggle.isOn)
-        {
-            ShowInfo("Installing BizHawk...");
-            yield return RunInstallBiz();
-        }
-
-        if (installApworldToggle != null && installApworldToggle.isOn)
-        {
-            ShowInfo("Installing APWorld...");
-            yield return InstallAPWorld();
-        }
-
-        ShowInfo("Installation complete!");
-    }
-
-    IEnumerator BizOnlyFlow()
-    {
-        ShowInfo("Installing BizHawk...");
-        yield return RunInstallBiz();
-        ShowInfo("Installation complete!");
-    }
-
-    IEnumerator RunInstallBiz()
-    {
-        if (!configLoaded)
-        {
-            ShowInfo("Loading configuration, please wait...");
-            while (!configLoaded)
-                yield return new WaitForSeconds(0.1f);
-            CloseInfoPanel();
-        }
-
-        ShowInfo("Starting BizHawk installation...");
-        yield return new WaitForSeconds(0.5f);
-
-        if (pokemonplatinumBizHawk == null)
-        {
-            ShowInfo("ERROR: pokemonplatinumBizHawk not configured!");
-            yield break;
-        }
-
-        if (string.IsNullOrEmpty(pokemonplatinumBizHawk.url))
-        {
-            ShowInfo("ERROR: pokemonplatinumBizHawk URL is empty!");
-            yield break;
-        }
-
-        string url = pokemonplatinumBizHawk.url;
-        string fileName = pokemonplatinumBizHawk.fileName;
-
-        if (string.IsNullOrEmpty(fileName))
-        {
-            fileName = url.Substring(url.LastIndexOf('/') + 1);
-            if (fileName.Contains("?"))
-                fileName = fileName.Substring(0, fileName.IndexOf("?"));
-        }
-
-        string localPath = Path.Combine(Application.persistentDataPath, fileName);
-        string extractPath = Path.Combine(Application.persistentDataPath, "BizHawkTemp_Platinum");
-
-        // Download
-        yield return DownloadFile(url, localPath);
-
-        if (!File.Exists(localPath))
-        {
-            ShowInfo("ERROR: Download failed!");
-            yield break;
-        }
-
-        SafeDeleteDirectory(extractPath);
-        yield return null;
-
-        bool extractionFailed = false;
-        string extractionError = null;
+        isSetupRunning = true;
 
         try
         {
-            ShowInfo("Extracting archive...");
-            Directory.CreateDirectory(extractPath);
-            ZipFile.ExtractToDirectory(localPath, extractPath);
-        }
-        catch (Exception e)
-        {
-            extractionFailed = true;
-            extractionError = e.Message;
-            UnityEngine.Debug.LogWarning("Zip extraction failed: " + e.Message);
-        }
-
-        if (extractionFailed)
-        {
-            UnityEngine.Debug.LogWarning("Attempting fallback extraction using downloader if available.");
-            if (downloader != null)
+            if (!configLoaded)
             {
-                yield return downloader.DownloadAndExtract(pokemonplatinumBizHawk, Application.persistentDataPath, extractPath);
+                ShowInfo("Loading configuration, please wait...");
+                yield return new WaitUntil(() => configLoaded);
             }
-            else
+
+            if (biz)
             {
-                ShowInfo("ERROR: Extraction failed and no fallback available.\n" + extractionError);
-                yield break;
-            }
-        }
-
-        if (!Directory.Exists(extractPath) || (Directory.GetFiles(extractPath, "*", SearchOption.AllDirectories).Length == 0 && Directory.GetDirectories(extractPath).Length == 0))
-        {
-            ShowInfo("ERROR: Extraction produced no files.");
-            UnityEngine.Debug.LogError("Extraction produced no files at " + extractPath);
-            yield break;
-        }
-
-        string[] topDirs = Directory.GetDirectories(extractPath);
-        string[] topFiles = Directory.GetFiles(extractPath);
-        string sourcePath = extractPath;
-
-        if (topDirs.Length == 1 && topFiles.Length == 0)
-            sourcePath = topDirs[0];
-
-        string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        string targetFolderName = "BizHawk Latest Version";
-        string targetPath = Path.Combine(docs, targetFolderName);
-
-        try
-        {
-            if (Directory.Exists(targetPath))
-            {
-                SafeDeleteDirectory(targetPath);
-            }
-        }
-        catch (Exception e)
-        {
-            UnityEngine.Debug.LogWarning("Failed to delete existing target: " + e.Message);
-        }
-
-        try
-        {
-            if (Directory.Exists(sourcePath))
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(targetPath) ?? docs);
-
-                try
+                if (bizHawkSetup == null)
                 {
-                    Directory.Move(sourcePath, targetPath);
+                    ShowInfo("ERROR: BizHawkSetupManager not assigned!");
+                    yield break;
                 }
-                catch
-                {
-                    CopyDirectoryRecursive(sourcePath, targetPath);
-                }
+
+                bool bizOk = false;
+                yield return bizHawkSetup.InstallBizHawk(pokemonplatinumBizHawk, ShowInfo, ok => bizOk = ok);
+
+                if (!bizOk)
+                    yield break;
             }
-            else if (File.Exists(sourcePath))
+
+            if (bizHawkSetup != null && !string.IsNullOrEmpty(bizHawkSetup.BizHawkDirectory))
             {
-                Directory.CreateDirectory(targetPath);
-                File.Copy(sourcePath, Path.Combine(targetPath, Path.GetFileName(sourcePath)), true);
+                ShowInfo("Configuring BizHawk...");
+                yield return new WaitForSeconds(0.5f);
+
+                bool settingsOk = false;
+                yield return ApplyBizHawkSettings(ok => settingsOk = ok);
+
+                if (!settingsOk)
+                    yield break;
             }
+
+            if (apworld)
+            {
+                ShowInfo("Installing APWorld...");
+                yield return new WaitForSeconds(0.5f);
+
+                yield return InstallAPWorld();
+
+                if (!lastApWorldInstallSuccess)
+                    yield break;
+
+                yield return new WaitForSeconds(1f);
+            }
+
+            ShowInfo("Installation complete!");
         }
-        catch (Exception e)
+        finally
         {
-            UnityEngine.Debug.LogError("Failed to place BizHawk in Documents: " + e.Message);
-            ShowInfo("ERROR: Failed to install BizHawk\n" + e.Message);
-            yield break;
+            isSetupRunning = false;
         }
-
-        SafeDeleteDirectory(extractPath);
-        try { if (File.Exists(localPath)) File.Delete(localPath); } catch { }
-
-        ShowInfo("BizHawk installed to: " + targetPath);
-        yield return new WaitForSeconds(1f);
     }
 
     IEnumerator InstallAPWorld()
@@ -328,9 +219,7 @@ public class PokePlatManualDL : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
         }
 
-        UnityEngine.Debug.Log("Config loaded. APWorld URL: " + pokemonplatinumApworld.url);
-
-        if (string.IsNullOrEmpty(pokemonplatinumApworld.url))
+        if (pokemonplatinumApworld == null || string.IsNullOrEmpty(pokemonplatinumApworld.url))
         {
             ShowInfo("ERROR: APWorld URL is empty!");
             UnityEngine.Debug.LogError("APWorld URL not set!");
@@ -361,8 +250,6 @@ public class PokePlatManualDL : MonoBehaviour
             ShowInfo("ERROR: APWorld download failed!");
             yield break;
         }
-
-        UnityEngine.Debug.Log("File downloaded successfully: " + localPath);
 
         string customWorldsDir = GetApCustomWorldsPath();
 
@@ -396,12 +283,10 @@ public class PokePlatManualDL : MonoBehaviour
             ShowInfo("APWorld installed successfully!");
             lastApWorldInstallSuccess = true;
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             UnityEngine.Debug.LogError("Failed to copy APWorld: " + e.Message);
             ShowInfo("ERROR: Failed to install APWorld\n" + e.Message);
-            DeleteTempFile(localPath);
-            yield break;
         }
 
         DeleteTempFile(localPath);
@@ -417,7 +302,7 @@ public class PokePlatManualDL : MonoBehaviour
                 UnityEngine.Debug.Log("Cleaned up temporary APWorld file: " + localPath);
             }
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             UnityEngine.Debug.LogWarning("Could not delete temporary APWorld file: " + e.Message);
         }
@@ -437,11 +322,34 @@ public class PokePlatManualDL : MonoBehaviour
             {
                 UnityEngine.Debug.LogError("Download error: " + request.error);
                 UnityEngine.Debug.LogError("Response code: " + request.responseCode);
+
+                try { if (File.Exists(savePath)) File.Delete(savePath); } catch { }
             }
             else
             {
-                UnityEngine.Debug.Log("Download complete! File size: " + new System.IO.FileInfo(savePath).Length + " bytes");
+                UnityEngine.Debug.Log("Download complete! File size: " + new FileInfo(savePath).Length + " bytes");
             }
+        }
+    }
+
+    IEnumerator DownloadText(string url, Action<string> onDone)
+    {
+        UnityEngine.Debug.Log("Downloading text from: " + url);
+
+        using (UnityEngine.Networking.UnityWebRequest request = UnityEngine.Networking.UnityWebRequest.Get(url))
+        {
+            request.timeout = 30;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                UnityEngine.Debug.LogError("Text download error: " + request.error + " (code " + request.responseCode + ")");
+                onDone(null);
+                yield break;
+            }
+
+            onDone(request.downloadHandler.text.TrimStart('\uFEFF'));
         }
     }
 
@@ -456,7 +364,7 @@ public class PokePlatManualDL : MonoBehaviour
             if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
             {
                 UnityEngine.Debug.LogError("Config load failed: " + request.error);
-                configLoaded = true; // mark to avoid blocking installs, but no URL applied
+                configLoaded = true;
                 yield break;
             }
 
@@ -487,33 +395,6 @@ public class PokePlatManualDL : MonoBehaviour
         UnityEngine.Debug.Log("Applied pokemonplatinumApworld URL: " + pokemonplatinumApworld.url);
     }
 
-    void CopyDirectoryRecursive(string sourceDir, string destDir)
-    {
-        Directory.CreateDirectory(destDir);
-
-        foreach (string file in Directory.GetFiles(sourceDir))
-        {
-            string destFile = Path.Combine(destDir, Path.GetFileName(file));
-            File.Copy(file, destFile, true);
-        }
-
-        foreach (string directory in Directory.GetDirectories(sourceDir))
-        {
-            string destSub = Path.Combine(destDir, Path.GetFileName(directory));
-            CopyDirectoryRecursive(directory, destSub);
-        }
-    }
-
-    void SafeDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-                Directory.Delete(path, true);
-        }
-        catch { }
-    }
-
     void ShowInfo(string message)
     {
         if (infoPanel == null || infoText == null)
@@ -535,11 +416,11 @@ public class PokePlatManualDL : MonoBehaviour
         {
             try
             {
-                System.IO.DriveInfo[] drives = System.IO.DriveInfo.GetDrives();
+                DriveInfo[] drives = DriveInfo.GetDrives();
 
-                foreach (System.IO.DriveInfo drive in drives)
+                foreach (DriveInfo drive in drives)
                 {
-                    if (drive.DriveType != System.IO.DriveType.Fixed)
+                    if (drive.DriveType != DriveType.Fixed)
                         continue;
 
                     foreach (string relativePath in remoteConfig.apSearchPaths)
@@ -565,5 +446,132 @@ public class PokePlatManualDL : MonoBehaviour
 
         UnityEngine.Debug.LogWarning("Archipelago custom_worlds directory not found.");
         return "";
+    }
+
+    // ------------------------------------------------------------------
+    // BizHawk config.ini
+    // ------------------------------------------------------------------
+
+    IEnumerator ApplyBizHawkSettings(Action<bool> onComplete)
+    {
+        string dir = bizHawkSetup != null ? bizHawkSetup.BizHawkDirectory : "";
+
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+        {
+            onComplete(true);
+            yield break;
+        }
+
+        string path = Path.Combine(dir, BizHawkSettingsFileName);
+
+        // Pas de config.ini : on le crée depuis le preset, sans lancer EmuHawk.
+        // S'il existe déjà, on le conserve et on se contente de le corriger.
+        if (!File.Exists(path))
+        {
+            ShowInfo("Creating BizHawk configuration...");
+
+            string preset = null;
+            yield return DownloadText(BizHawkConfigPresetUrl, text => preset = text);
+
+            if (string.IsNullOrEmpty(preset) || preset.IndexOf('{') < 0)
+            {
+                ShowInfo("ERROR: Failed to download the BizHawk configuration preset.");
+                onComplete(false);
+                yield break;
+            }
+
+            string writeError = null;
+
+            try
+            {
+                File.WriteAllText(path, preset, new UTF8Encoding(false));
+                UnityEngine.Debug.Log("BizHawk config.ini created from preset at: " + path);
+            }
+            catch (Exception e)
+            {
+                writeError = e.Message;
+                UnityEngine.Debug.LogError("Failed to write config.ini: " + e.Message);
+            }
+
+            if (writeError != null)
+            {
+                ShowInfo("ERROR: Failed to create " + BizHawkSettingsFileName + "\n" + writeError);
+                onComplete(false);
+                yield break;
+            }
+        }
+
+        onComplete(WriteBizHawkSettings(path));
+    }
+
+    bool WriteBizHawkSettings(string path)
+    {
+        try
+        {
+            string text = File.ReadAllText(path);
+            if (text.IndexOf('{') < 0)
+                text = "{}";
+
+            string original = text;
+
+            text = SetRootBool(text, "RunInBackground", true);
+            text = SetRootBool(text, "AutosaveSaveRAM", false);
+
+            if (text != original)
+                File.WriteAllText(path, text, new UTF8Encoding(false));
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            UnityEngine.Debug.LogError("Failed to update BizHawk settings: " + e.Message);
+            ShowInfo("ERROR: Failed to update BizHawk settings\n" + e.Message);
+            return false;
+        }
+    }
+
+    private static string SetRootBool(string text, string key, bool value)
+    {
+        string literal = value ? "true" : "false";
+        Match m = Regex.Match(text, "\"" + Regex.Escape(key) + "\"\\s*:\\s*(true|false)");
+
+        if (m.Success)
+        {
+            Group g = m.Groups[1];
+            if (g.Value == literal)
+                return text;
+            return text.Substring(0, g.Index) + literal + text.Substring(g.Index + g.Length);
+        }
+
+        return InsertIntoObject(text, text.IndexOf('{'), "\"" + key + "\": " + literal);
+    }
+
+    private static string Indent(string value, string prefix)
+    {
+        return prefix + value.Replace("\n", "\n" + prefix);
+    }
+
+    private static string InsertIntoObject(string text, int braceIndex, string entry)
+    {
+        string baseIndent = LineIndent(text, braceIndex);
+        string formatted = Indent(entry, baseIndent + "  ");
+
+        int next = braceIndex + 1;
+        while (next < text.Length && char.IsWhiteSpace(text[next]))
+            next++;
+
+        if (next < text.Length && text[next] == '}')
+            return text.Substring(0, braceIndex + 1) + "\n" + formatted + "\n" + baseIndent + text.Substring(next);
+
+        return text.Substring(0, braceIndex + 1) + "\n" + formatted + "," + text.Substring(braceIndex + 1);
+    }
+
+    private static string LineIndent(string text, int index)
+    {
+        int lineStart = index > 0 ? text.LastIndexOf('\n', index - 1) + 1 : 0;
+        int i = lineStart;
+        while (i < text.Length && (text[i] == ' ' || text[i] == '\t'))
+            i++;
+        return text.Substring(lineStart, i - lineStart);
     }
 }

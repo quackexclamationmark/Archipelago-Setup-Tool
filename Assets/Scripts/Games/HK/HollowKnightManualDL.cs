@@ -1,28 +1,29 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-using System.IO;
-using System.Collections;
-using System.Diagnostics;
-using Microsoft.Win32;
 
-public class HollowKnightManualDL : MonoBehaviour
+public class HKManualDL : MonoBehaviour
 {
     public FileDownloader downloader;
 
     [Header("HOLLOW KNIGHT FILES")]
-    public FileDownloader.FileData apMod;
+    public FileDownloader.FileData hollowknightAP;
+    public FileDownloader.FileData hollowknightLumafly;
+
+    [Header("GAME FOLDER NAME")]
+    public string steamGameFolderName = "Hollow Knight";
 
     [Header("FEATURE TOGGLES")]
     public Toggle installAPModToggle;
-    public Toggle installMapModToggle;
-
-    [Header("LAUNCH OPTIONS")]
-    public Toggle secondLaunchToggle;
-
-    [Header("REVERT OPTIONS")]
-    public Toggle clearAPModsOnlyToggle;
-    public Toggle fullCleanToggle;
+    public Toggle installAPModMapToggle;
+    public Toggle installLumaflyToggle;
 
     [Header("CONFIRMATION PANEL")]
     public GameObject confirmationPanel;
@@ -35,54 +36,57 @@ public class HollowKnightManualDL : MonoBehaviour
     public TextMeshProUGUI infoText;
     public Button infoOkButton;
 
-    private Process hollowKnightProcess;
-    private string hollowKnightPath;
-    private string pendingAction;
-    private bool pendingFullCleanConfirmation = false;
-    private HollowKnightConfig remoteConfig;
-    private bool configLoaded = false;
+    [Header("LUMAFLY CONFIG (%AppData%\\Roaming\\HKModInstaller)")]
+    [Tooltip("Name of Lumafly's settings file inside HKModInstaller. Check the real name on your PC.")]
+    public string lumaflyConfigFileName = "InstallerConfig.json";
+    public string lumaflyPreferredLanguage = "en";
 
-    // AP Mod dependencies (only Archipelago + these)
-    private readonly string[] AP_MOD_ONLY = { "Archipelago", "ItemChanger", "MenuChanger", "Benchwarp", "QoL", "Vasi" };
+    private const string LumaflyFileName = "Lumafly.exe";
+    private const string ModsDirName = "mods";
+    private const string LumaflyConfigDirName = "HKModInstaller";
+    private const string ManifestFileName = "hk_installed_entries.txt";
 
-    // Map Mod and its dependencies (everything else)
-    private readonly string[] MAP_MOD_DEPENDENCIES = { "Archipelago Map Mod", "ConnectionMetadataInjector", "MagicUI", "MapChanger", "RandoMapCore", "RandomizerCore", "RandomizerCore.Json", "RCPathfinder", "Satchel" };
+    private const string LumaflyInstructions =
+        "Lumafly will open, simply hit make sure that you have downpatched your game, then on Lumafly hit 'Launch modded'.";
 
-    // DLLs à restaurer (ne pas supprimer)
-    private readonly string[] BACKUP_DLLS = { "Assembly-CSharp.dll", "mscorlib.dll", "Newtonsoft.Json.dll" };
-
-    // DLLs et fichiers à supprimer lors du full clean
-    private readonly string[] FILES_TO_DELETE = {
-        "Assembly-CSharp.xml",
-        "MMHOOK_Assembly-CSharp.dll",
-        "MMHOOK_PlayMaker.dll",
-        "Mono.Cecil.dll",
-        "MonoMod.RuntimeDetour.dll",
-        "MonoMod.Utils.dll",
-        "mscorlib.xml",
-        "unityscenerepacker.dll",
-        "README.md"
+    private static readonly string[] MapModFolders = new string[]
+    {
+        "Archipelago Map Mod",
+        "Satchel",
+        "RandomizerCore.Json",
+        "RandomizerCore",
+        "ConnectionMetadataInjector",
+        "MagicUI",
+        "MapChanger",
+        "RandoMapCore",
+        "RCPathfinder"
     };
 
+    private string gamePath;
+    private string pendingAction;
+    private HKConfig remoteConfig;
+    private bool configLoaded = false;
+    private bool lastDownloadSuccess = false;
+    private bool lastSingleFileSuccess = false;
+    private bool lastZipInstallSuccess = false;
+
+    private float infoDefaultFontSize = 36f;
+    private bool infoDefaultAutoSizing = false;
+    private TextMeshProUGUI okButtonText;
+    private string okDefaultLabel = "OK";
+
     [System.Serializable]
-    public class HollowKnightConfig
+    public class HKConfig
     {
         public string hollowknightAP;
+        public string hollowknightLumafly;
+
+        public string[] steamSearchPaths;
     }
 
     void Start()
     {
-        hollowKnightPath = GetHollowKnightPath();
         StartCoroutine(LoadRemoteConfig());
-
-        if (infoPanel != null)
-            infoPanel.SetActive(false);
-
-        if (infoOkButton != null)
-            infoOkButton.onClick.AddListener(CloseInfoPanel);
-
-        if (secondLaunchToggle != null)
-            secondLaunchToggle.isOn = false;
 
         if (confirmationPanel != null)
             confirmationPanel.SetActive(false);
@@ -93,68 +97,102 @@ public class HollowKnightManualDL : MonoBehaviour
         if (cancelButton != null)
             cancelButton.onClick.AddListener(OnCancel);
 
-        if (clearAPModsOnlyToggle != null)
-            clearAPModsOnlyToggle.isOn = true;
+        if (infoPanel != null)
+            infoPanel.SetActive(false);
 
-        if (fullCleanToggle != null)
-            fullCleanToggle.isOn = false;
+        if (infoOkButton != null)
+            infoOkButton.onClick.AddListener(CloseInfoPanel);
 
-        if (fullCleanToggle != null)
-            fullCleanToggle.onValueChanged.AddListener(OnFullCleanChanged);
-    }
-
-    void OnFullCleanChanged(bool value)
-    {
-        if (clearAPModsOnlyToggle != null)
+        if (installAPModToggle != null)
         {
-            clearAPModsOnlyToggle.isOn = false;
-            clearAPModsOnlyToggle.interactable = !value;
+            installAPModToggle.isOn = true;
+            installAPModToggle.onValueChanged.AddListener(OnApModToggleChanged);
+        }
+
+        if (installAPModMapToggle != null)
+            installAPModMapToggle.isOn = false; // disabled by default
+
+        if (installLumaflyToggle != null)
+            installLumaflyToggle.isOn = true;
+
+        OnApModToggleChanged(installAPModToggle != null && installAPModToggle.isOn);
+
+        if (infoText != null)
+        {
+            infoDefaultFontSize = infoText.fontSize;
+            infoDefaultAutoSizing = infoText.enableAutoSizing;
+        }
+
+        if (infoOkButton != null)
+        {
+            okButtonText = infoOkButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (okButtonText != null)
+                okDefaultLabel = okButtonText.text;
         }
     }
 
-    void ApplyHollowKnightConfig()
+    // The map mod comes from the AP mod zip, so it only makes sense when the AP mod is selected
+    void OnApModToggleChanged(bool apModOn)
+    {
+        if (installAPModMapToggle == null)
+            return;
+
+        installAPModMapToggle.interactable = apModOn;
+
+        if (!apModOn)
+            installAPModMapToggle.isOn = false;
+    }
+
+    void SetUrlIfNotEmpty(FileDownloader.FileData data, string url)
+    {
+        if (data != null && !string.IsNullOrEmpty(url))
+            data.url = url;
+    }
+
+    void ApplyConfig()
     {
         if (remoteConfig == null)
             return;
 
-        apMod.url = remoteConfig.hollowknightAP;
+        SetUrlIfNotEmpty(hollowknightAP, remoteConfig.hollowknightAP);
+        SetUrlIfNotEmpty(hollowknightLumafly, remoteConfig.hollowknightLumafly);
     }
+
+    // =====================================================================
+    // CONFIRMATION
+    // =====================================================================
 
     public void RunSetup()
     {
-        ShowConfirmation("Are you sure you want to setup all the files?", "Setup");
+        ShowConfirmation("Are you sure you want to setup?", "Setup");
     }
 
-    public void RevertAll()
+    // Hook this on the "Revert" button
+    public void RunRevert()
     {
-        ShowConfirmation("Are you sure you want to revert?", "Revert");
+        ShowConfirmation("Are you sure you want to remove everything that the setup installed?", "Revert");
     }
 
     private void ShowConfirmation(string message, string action)
     {
         pendingAction = action;
-        confirmationMessage.text = message;
-        confirmationPanel.SetActive(true);
+        if (confirmationMessage != null)
+            confirmationMessage.text = message;
+        if (confirmationPanel != null)
+            confirmationPanel.SetActive(true);
     }
 
     private void OnConfirm()
     {
-        confirmationPanel.SetActive(false);
-
-        if (string.IsNullOrEmpty(pendingAction))
-            return;
+        if (confirmationPanel != null)
+            confirmationPanel.SetActive(false);
 
         switch (pendingAction)
         {
             case "Setup":
                 ExecuteSetup();
                 break;
-
             case "Revert":
-                ExecuteRevert();
-                break;
-
-            case "ForceFullClean":
                 ExecuteRevert();
                 break;
         }
@@ -162,379 +200,676 @@ public class HollowKnightManualDL : MonoBehaviour
 
     private void OnCancel()
     {
-        confirmationPanel.SetActive(false);
-        pendingFullCleanConfirmation = false;
+        if (confirmationPanel != null)
+            confirmationPanel.SetActive(false);
         pendingAction = "";
     }
 
+    // =====================================================================
+    // SETUP
+    // =====================================================================
+
     private void ExecuteSetup()
     {
-        if (string.IsNullOrEmpty(hollowKnightPath))
+        gamePath = GetGamePath();
+
+        bool apmod = installAPModToggle != null && installAPModToggle.isOn;
+        bool apmodMap = apmod && installAPModMapToggle != null && installAPModMapToggle.isOn;
+        bool lumafly = installLumaflyToggle != null && installLumaflyToggle.isOn;
+
+        if (!apmod && !lumafly)
         {
-            ShowInfo("Hollow Knight path not found. Please check Steam installation.");
+            ShowInfo("Please select at least one component to install.");
             return;
         }
 
-        StartCoroutine(InstallFlow());
+        if (string.IsNullOrEmpty(gamePath) || !Directory.Exists(gamePath))
+        {
+            ShowInfo("Game not found on Steam. Please check your installation.");
+            return;
+        }
+
+        StartCoroutine(SetupRoutine(apmod, apmodMap, lumafly));
     }
 
-    private void ExecuteRevert()
+    IEnumerator SetupRoutine(bool apmod, bool apmodMap, bool lumafly)
     {
-        hollowKnightPath = GetHollowKnightPath();
+        // Shown right after the user confirmed
+        if (lumafly)
+            yield return LumaflyInstructionsCountdown();
 
-        if (string.IsNullOrEmpty(hollowKnightPath))
-            return;
+        yield return InstallFlow(apmod, apmodMap, lumafly);
+    }
 
-        string modsPath = Path.Combine(hollowKnightPath, "hollow_knight_Data", "Managed", "Mods");
+    // Shows the instructions with a 5 s countdown on the OK button (not clickable during it),
+    // then waits for the user to press OK.
+    IEnumerator LumaflyInstructionsCountdown()
+    {
+        if (infoPanel == null || infoText == null)
+            yield break;
 
-        bool clearAP = clearAPModsOnlyToggle != null && clearAPModsOnlyToggle.isOn;
-        bool fullClean = fullCleanToggle != null && fullCleanToggle.isOn;
+        ShowInfo(LumaflyInstructions);
+        infoText.enableAutoSizing = false;
+        infoText.fontSize = 22f;
 
-        if (!clearAP && !fullClean)
+        if (infoOkButton != null)
+            infoOkButton.interactable = false;
+
+        for (int i = 5; i >= 1; i--)
         {
-            ShowInfo("Please select at least one revert option.");
-            return;
+            SetOkLabel(i.ToString());
+            yield return new WaitForSeconds(1f);
         }
 
-        if (clearAP)
-        {
-            CleanupProcesses();
+        SetOkLabel(okDefaultLabel);
 
-            if (!Directory.Exists(modsPath))
-                return;
+        if (infoOkButton != null)
+            infoOkButton.interactable = true;
 
-            ShowInfo("Removing AP mods...");
+        // Wait until the user presses OK (it closes the panel)
+        while (infoPanel != null && infoPanel.activeSelf)
+            yield return null;
+    }
 
-            // Supprimer Archipelago et ses dependencies
-            foreach (string mod in AP_MOD_ONLY)
-            {
-                SafeDeleteDirectory(Path.Combine(modsPath, mod));
-            }
+    void SetOkLabel(string label)
+    {
+        if (okButtonText != null)
+            okButtonText.text = label;
+    }
 
-            // Supprimer Archipelago Map Mod et ses dependencies
-            foreach (string mod in MAP_MOD_DEPENDENCIES)
-            {
-                SafeDeleteDirectory(Path.Combine(modsPath, mod));
-            }
-
-            // Supprimer les fichiers de version
-            DeleteVersionFiles(modsPath);
-
-            ShowInfo("AP mods removed successfully!");
-            return;
-        }
-
-        bool hasOtherMods = HasOtherMods(modsPath);
-
-        if (hasOtherMods && !pendingFullCleanConfirmation)
-        {
-            pendingFullCleanConfirmation = true;
-
-            ShowConfirmation(
-                "Other mods were detected.\nDo you REALLY want to fully delete all mods?",
-                "ForceFullClean"
-            );
-            return;
-        }
-
-        pendingFullCleanConfirmation = false;
+    IEnumerator InstallFlow(bool apmod, bool apmodMap, bool lumafly)
+    {
+        while (!configLoaded)
+            yield return null;
 
         CleanupProcesses();
 
-        ShowInfo("Removing mods...");
-
-        // Supprimer Archipelago et ses dependencies
-        foreach (string mod in AP_MOD_ONLY)
+        // 1) AP mod (zip -> content of its sub-folder goes into <game>\hollow_knight_Data\Managed\mods)
+        if (apmod)
         {
-            SafeDeleteDirectory(Path.Combine(modsPath, mod));
+            ShowInfo(apmodMap ? "Installing AP mod (with map mod)..." : "Installing AP mod...");
+
+            yield return InstallApModZip(apmodMap);
+
+            if (!lastZipInstallSuccess)
+                yield break;
         }
 
-        // Supprimer Archipelago Map Mod et ses dependencies
-        foreach (string mod in MAP_MOD_DEPENDENCIES)
+        // 2) Lumafly: write its config first, then download Lumafly.exe into the game folder, then launch it
+        if (lumafly)
         {
-            SafeDeleteDirectory(Path.Combine(modsPath, mod));
-        }
+            ShowInfo("Preparing Lumafly...");
 
-        // Supprimer les fichiers de version
-        DeleteVersionFiles(modsPath);
+            if (!WriteLumaflyConfig())
+                yield break;
 
-        if (fullClean)
-        {
-            ShowInfo("Cleaning all mods and files...");
+            yield return InstallSingleFile(hollowknightLumafly, LumaflyFileName, gamePath, LumaflyFileName);
 
-            string managedPath = Path.Combine(hollowKnightPath, "hollow_knight_Data", "Managed");
-
-            // Supprimer le dossier Mods
-            SafeDeleteDirectory(modsPath);
-
-            // Supprimer les fichiers spécifiés dans Managed
-            DeleteSpecificFiles(managedPath);
-
-            // Supprimer steam_appid.txt
-            SafeDeleteFile(Path.Combine(hollowKnightPath, "steam_appid.txt"));
-
-            // Restaurer les DLLs originaux depuis la sauvegarde
-            RestoreOriginalDLLs(managedPath);
-
-            ShowInfo("Full clean completed!");
-        }
-        else
-        {
-            ShowInfo("Revert completed!");
-        }
-    }
-
-    void DeleteSpecificFiles(string managedPath)
-    {
-        if (!Directory.Exists(managedPath))
-            return;
-
-        foreach (string fileName in FILES_TO_DELETE)
-        {
-            string filePath = Path.Combine(managedPath, fileName);
-            if (File.Exists(filePath))
+            if (!lastSingleFileSuccess)
             {
-                try
-                {
-                    SafeDeleteFile(filePath);
-                    UnityEngine.Debug.Log("Deleted: " + fileName);
-                }
-                catch (System.Exception e)
-                {
-                    UnityEngine.Debug.LogWarning("Could not delete " + fileName + ": " + e.Message);
-                }
-            }
-        }
-    }
-
-    void RestoreOriginalDLLs(string managedPath)
-    {
-        string backupPath = Path.Combine(Application.persistentDataPath, "HollowKnightDLLBackup");
-
-        if (!Directory.Exists(backupPath))
-        {
-            UnityEngine.Debug.LogWarning("No DLL backup found. Skipping DLL restoration.");
-            return;
-        }
-
-        try
-        {
-            foreach (string dll in BACKUP_DLLS)
-            {
-                string backupFile = Path.Combine(backupPath, dll);
-                string targetFile = Path.Combine(managedPath, dll);
-
-                if (File.Exists(backupFile))
-                {
-                    File.Copy(backupFile, targetFile, true);
-                    UnityEngine.Debug.Log("Restored original DLL: " + dll);
-                }
+                ShowInfo("ERROR: Lumafly download failed!");
+                yield break;
             }
 
-            SafeDeleteDirectory(backupPath);
-            UnityEngine.Debug.Log("DLL backup folder cleaned up");
+            Process p = LaunchProcess(Path.Combine(gamePath, LumaflyFileName), gamePath);
+
+            if (p == null)
+                yield break;
         }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error restoring DLLs: " + e.Message);
-        }
+
+        ShowInfo("Installation complete!");
     }
 
-    bool HasOtherMods(string modsPath)
+    IEnumerator InstallApModZip(bool keepMapMod)
     {
-        if (!Directory.Exists(modsPath))
-            return false;
+        lastZipInstallSuccess = false;
 
-        try
+        if (hollowknightAP == null || string.IsNullOrEmpty(hollowknightAP.url))
         {
-            string[] dirs = Directory.GetDirectories(modsPath);
-
-            foreach (string dir in dirs)
-            {
-                string dirName = Path.GetFileName(dir);
-
-                // Ignorer le dossier Disabled
-                if (dirName == "Disabled")
-                    continue;
-
-                // Vérifier si c'est un mod AP (AP mod ou une de ses dependencies)
-                if (System.Array.Exists(AP_MOD_ONLY, element => element == dirName))
-                    continue;
-
-                // Vérifier si c'est un mod Map (Map mod ou une de ses dependencies)
-                if (System.Array.Exists(MAP_MOD_DEPENDENCIES, element => element == dirName))
-                    continue;
-
-                // C'est un autre mod
-                return true;
-            }
-
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    IEnumerator InstallFlow()
-    {
-        ShowInfo("Installing AP Mod...");
-        yield return StartCoroutine(InstallAPMod());
-
-        CreateVersionFile(apMod.url);
-
-        // Créer le fichier steam_appid.txt
-        CreateSteamAppIDFile();
-
-        if (secondLaunchToggle != null && secondLaunchToggle.isOn)
-        {
-            ShowInfo("Installation complete! Launching Hollow Knight...");
-            yield return StartCoroutine(LaunchHollowKnight());
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-    }
-
-    void CreateSteamAppIDFile()
-    {
-        try
-        {
-            string steamAppIDPath = Path.Combine(hollowKnightPath, "steam_appid.txt");
-            File.WriteAllText(steamAppIDPath, "367520");
-            UnityEngine.Debug.Log("Created steam_appid.txt at: " + steamAppIDPath);
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error creating steam_appid.txt: " + e.Message);
-        }
-    }
-
-    IEnumerator InstallAPMod()
-    {
-        while (!configLoaded)
-        {
-            UnityEngine.Debug.Log("Waiting for config to load...");
-            yield return new WaitForSeconds(0.5f);
-        }
-
-        UnityEngine.Debug.Log("Config loaded. AP Mod URL: " + apMod.url);
-
-        if (string.IsNullOrEmpty(apMod.url))
-        {
-            ShowInfo("ERROR: AP Mod URL is empty!");
-            UnityEngine.Debug.LogError("AP Mod URL not set!");
+            ShowInfo("ERROR: AP mod URL is empty!");
             yield break;
         }
 
-        string extractPath = Path.Combine(Application.persistentDataPath, "HKAPModTemp");
-        string managedPath = Path.Combine(hollowKnightPath, "hollow_knight_Data", "Managed");
-        string modsPath = Path.Combine(managedPath, "Mods");
-
-        yield return StartCoroutine(downloader.DownloadAndExtract(apMod, Application.persistentDataPath, extractPath));
-
-        // Le ZIP contient Preloaded-Lumafly-HKAP
-        string preloadedPath = Path.Combine(extractPath, "Preloaded-Lumafly-HKAP");
-
-        if (!Directory.Exists(preloadedPath))
-        {
-            UnityEngine.Debug.LogError("Preloaded-Lumafly-HKAP folder not found in extracted files");
-            ShowInfo("ERROR: Invalid AP Mod structure!");
-            yield break;
-        }
-
-        Directory.CreateDirectory(managedPath);
-
-        // Sauvegarder les DLLs originaux avant d'installer
-        BackupOriginalDLLs(managedPath);
-
-        // Copier tout le contenu de Preloaded-Lumafly-HKAP vers Managed
-        try
-        {
-            CopyDirectory(preloadedPath, managedPath);
-            UnityEngine.Debug.Log("Copied Preloaded-Lumafly-HKAP content to Managed");
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error copying AP Mod: " + e.Message);
-            ShowInfo("ERROR: Failed to install AP Mod\n" + e.Message);
-            yield break;
-        }
-
-        // Nettoyer les mods optionnels
-        yield return StartCoroutine(CleanupOptionalMods());
-
+        string extractPath = Path.Combine(Application.persistentDataPath, "HKAPTemp");
         SafeDeleteDirectory(extractPath);
 
-        ShowInfo("AP Mod installed successfully!");
-    }
+        yield return downloader.DownloadAndExtract(hollowknightAP, Application.persistentDataPath, extractPath);
 
-    void BackupOriginalDLLs(string managedPath)
-    {
-        string backupPath = Path.Combine(Application.persistentDataPath, "HollowKnightDLLBackup");
-
-        // Supprimer l'ancienne sauvegarde si elle existe
-        if (Directory.Exists(backupPath))
+        if (!Directory.Exists(extractPath))
         {
-            SafeDeleteDirectory(backupPath);
+            ShowInfo("ERROR: AP mod download failed!");
+            yield break;
         }
-
-        Directory.CreateDirectory(backupPath);
 
         try
         {
-            foreach (string dll in BACKUP_DLLS)
-            {
-                string sourceDll = Path.Combine(managedPath, dll);
-                string backupDll = Path.Combine(backupPath, dll);
+            // The mods are inside a sub-folder of the zip
+            string contentRoot = GetZipContentRoot(extractPath);
 
-                if (File.Exists(sourceDll))
+            // Map mod toggle off -> drop the map mod folders
+            if (!keepMapMod)
+                RemoveMapModFolders(contentRoot);
+
+            string modsDir = GetModsPath();
+            Directory.CreateDirectory(modsDir); // created if it does not exist
+
+            List<string> installedEntries = new List<string>();
+
+            foreach (string dir in Directory.GetDirectories(contentRoot))
+            {
+                string name = Path.GetFileName(dir);
+                string dest = Path.Combine(modsDir, name);
+
+                if (Directory.Exists(dest))
+                    Directory.Delete(dest, true);
+
+                CopyDirectory(dir, dest);
+                installedEntries.Add(name);
+            }
+
+            foreach (string file in Directory.GetFiles(contentRoot))
+            {
+                string name = Path.GetFileName(file);
+                File.Copy(file, Path.Combine(modsDir, name), true);
+                installedEntries.Add(name);
+            }
+
+            SaveManifest(installedEntries);
+
+            UnityEngine.Debug.Log("AP mod installed in: " + modsDir);
+            lastZipInstallSuccess = true;
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("Failed to install AP mod: " + e.Message);
+            ShowInfo("ERROR: Failed to install AP mod.\n" + e.Message);
+        }
+
+        SafeDeleteDirectory(extractPath);
+    }
+
+    // If the zip holds a single sub-folder (and no loose files), its content is what we want.
+    // Otherwise we use the first sub-folder, and as a last resort the extraction root.
+    string GetZipContentRoot(string extractPath)
+    {
+        string[] dirs = Directory.GetDirectories(extractPath);
+        string[] files = Directory.GetFiles(extractPath);
+
+        if (dirs.Length == 1 && files.Length == 0)
+            return dirs[0];
+
+        if (dirs.Length > 0 && files.Length == 0)
+            return dirs[0];
+
+        return extractPath;
+    }
+
+    void RemoveMapModFolders(string root)
+    {
+        foreach (string dir in Directory.GetDirectories(root))
+        {
+            string name = Path.GetFileName(dir);
+
+            foreach (string mapFolder in MapModFolders)
+            {
+                if (string.Equals(name, mapFolder, StringComparison.OrdinalIgnoreCase))
                 {
-                    File.Copy(sourceDll, backupDll, true);
-                    UnityEngine.Debug.Log("Backed up original DLL: " + dll);
+                    SafeDeleteDirectory(dir);
+                    break;
+                }
+            }
+        }
+    }
+
+    // =====================================================================
+    // LUMAFLY CONFIG
+    // =====================================================================
+
+    // Writes the Managed folder path in %AppData%\Roaming\HKModInstaller\<config file>.
+    // The folder / file is created if needed. If the file already exists only the
+    // "ManagedFolder" line is changed so the other Lumafly settings are kept.
+    bool WriteLumaflyConfig()
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), LumaflyConfigDirName);
+            Directory.CreateDirectory(dir);
+
+            string configPath = Path.Combine(dir, lumaflyConfigFileName);
+            string managedLine = "\"ManagedFolder\": \"" + JsonEscape(GetManagedPath()) + "\"";
+
+            string content = null;
+
+            if (File.Exists(configPath))
+            {
+                string existing = File.ReadAllText(configPath);
+                Regex managedRegex = new Regex("\"ManagedFolder\"\\s*:\\s*\"(?:[^\"\\\\]|\\\\.)*\"");
+
+                if (managedRegex.IsMatch(existing))
+                {
+                    content = managedRegex.Replace(existing, m => managedLine, 1);
                 }
                 else
                 {
-                    UnityEngine.Debug.LogWarning("Original DLL not found for backup: " + dll);
+                    int brace = existing.IndexOf('{');
+                    if (brace >= 0)
+                        content = existing.Insert(brace + 1, "\n  " + managedLine + ",");
                 }
             }
+
+            if (content == null)
+                content = BuildDefaultLumaflyConfig(dir, managedLine);
+
+            File.WriteAllText(configPath, content, new UTF8Encoding(false));
+            UnityEngine.Debug.Log("Lumafly config written: " + configPath);
+            return true;
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogError("Error backing up DLLs: " + e.Message);
+            UnityEngine.Debug.LogError("Failed to write Lumafly config: " + e.Message);
+            ShowInfo("ERROR: Failed to write the Lumafly config.\n" + e.Message);
+            return false;
         }
     }
 
-    IEnumerator CleanupOptionalMods()
+    string BuildDefaultLumaflyConfig(string dir, string managedLine)
     {
-        string modsPath = Path.Combine(hollowKnightPath, "hollow_knight_Data", "Managed", "Mods");
+        string cacheFolder = Path.Combine(dir, "HKInstallerCache");
 
-        if (!Directory.Exists(modsPath))
+        StringBuilder sb = new StringBuilder();
+        sb.AppendLine("{");
+        sb.AppendLine("  " + managedLine + ",");
+        sb.AppendLine("  \"AutoRemoveUnusedDeps\": \"Never\",");
+        sb.AppendLine("  \"WarnBeforeRemovingDependents\": true,");
+        sb.AppendLine("  \"UseCustomModlinks\": false,");
+        sb.AppendLine("  \"CustomModlinksUri\": \"\",");
+        sb.AppendLine("  \"UseGithubMirror\": false,");
+        sb.AppendLine("  \"GithubMirrorFormat\": \"\",");
+        sb.AppendLine("  \"PreferredLanguage\": \"" + lumaflyPreferredLanguage + "\",");
+        sb.AppendLine("  \"LowStorageMode\": false,");
+        sb.AppendLine("  \"ExtraSpaceTaken\": \"0 MB\",");
+        sb.AppendLine("  \"RequiresWorkaroundClient\": false,");
+        sb.AppendLine("  \"CacheFolder\": \"" + JsonEscape(cacheFolder) + "\"");
+        sb.AppendLine("}");
+        return sb.ToString();
+    }
+
+    string JsonEscape(string value)
+    {
+        return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    }
+
+    // =====================================================================
+    // REVERT
+    // =====================================================================
+
+    // Removes everything the setup installed: the mods/folders listed in the manifest,
+    // the map mod folders and Lumafly.exe.
+    private void ExecuteRevert()
+    {
+        gamePath = GetGamePath();
+
+        if (string.IsNullOrEmpty(gamePath) || !Directory.Exists(gamePath))
+        {
+            ShowInfo("Game not found on Steam. Please check your installation.");
+            return;
+        }
+
+        CleanupProcesses();
+
+        try
+        {
+            string modsDir = GetModsPath();
+
+            HashSet<string> entries = new HashSet<string>(LoadManifest(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (string mapFolder in MapModFolders)
+                entries.Add(mapFolder);
+
+            if (Directory.Exists(modsDir))
+            {
+                foreach (string name in entries)
+                {
+                    string path = Path.Combine(modsDir, name);
+
+                    if (Directory.Exists(path))
+                        Directory.Delete(path, true);
+                    else if (File.Exists(path))
+                        File.Delete(path);
+                }
+            }
+
+            string lumaflyPath = Path.Combine(gamePath, LumaflyFileName);
+            if (File.Exists(lumaflyPath))
+                File.Delete(lumaflyPath);
+
+            DeleteManifest();
+
+            ShowInfo("Everything installed by the setup has been removed.");
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("Revert failed: " + e.Message);
+            ShowInfo("ERROR: Revert failed.\n" + e.Message);
+        }
+    }
+
+    // ---- manifest (list of the entries put in the mods folder) ----
+
+    string ManifestPath()
+    {
+        return Path.Combine(Application.persistentDataPath, ManifestFileName);
+    }
+
+    void SaveManifest(List<string> newEntries)
+    {
+        try
+        {
+            HashSet<string> all = new HashSet<string>(LoadManifest(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (string e in newEntries)
+                all.Add(e);
+
+            File.WriteAllLines(ManifestPath(), new List<string>(all).ToArray());
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogWarning("Could not save manifest: " + e.Message);
+        }
+    }
+
+    List<string> LoadManifest()
+    {
+        List<string> result = new List<string>();
+
+        try
+        {
+            if (File.Exists(ManifestPath()))
+            {
+                foreach (string line in File.ReadAllLines(ManifestPath()))
+                {
+                    if (!string.IsNullOrWhiteSpace(line))
+                        result.Add(line.Trim());
+                }
+            }
+        }
+        catch { }
+
+        return result;
+    }
+
+    void DeleteManifest()
+    {
+        try
+        {
+            if (File.Exists(ManifestPath()))
+                File.Delete(ManifestPath());
+        }
+        catch { }
+    }
+
+    // =====================================================================
+    // PROCESSES
+    // =====================================================================
+
+    // Starts an executable. Returns null (after showing an error) if it could not be started.
+    Process LaunchProcess(string exePath, string workingDir)
+    {
+        try
+        {
+            if (!File.Exists(exePath))
+            {
+                ShowInfo("ERROR: file not found:\n" + exePath);
+                return null;
+            }
+
+            ProcessStartInfo startInfo = new ProcessStartInfo(exePath);
+            startInfo.WorkingDirectory = workingDir;
+            startInfo.UseShellExecute = true;
+
+            Process p = Process.Start(startInfo);
+            UnityEngine.Debug.Log("Launched: " + exePath);
+            return p;
+        }
+        catch (System.Exception e)
+        {
+            ShowInfo("ERROR: " + Path.GetFileName(exePath) + " could not be launched.\n" + e.Message);
+            return null;
+        }
+    }
+
+    bool HasExitedSafe(Process p)
+    {
+        try { return p == null || p.HasExited; }
+        catch { return true; }
+    }
+
+    void CleanupProcesses()
+    {
+        string[] names = new string[] { "Lumafly" };
+
+        foreach (string name in names)
+        {
+            try
+            {
+                foreach (Process p in Process.GetProcessesByName(name))
+                {
+                    try { p.Kill(); } catch { }
+                }
+            }
+            catch { }
+        }
+    }
+
+    // =====================================================================
+    // SINGLE FILE
+    // =====================================================================
+
+    IEnumerator InstallSingleFile(FileDownloader.FileData data, string defaultName, string targetDir, string forcedFileName = null)
+    {
+        lastSingleFileSuccess = false;
+
+        if (data == null || string.IsNullOrEmpty(data.url))
+        {
+            UnityEngine.Debug.LogError("URL not set for " + defaultName);
             yield break;
-
-        // Supprimer AP Mod et ses dependencies si le toggle est désactivé
-        if (installAPModToggle == null || !installAPModToggle.isOn)
-        {
-            foreach (string mod in AP_MOD_ONLY)
-            {
-                SafeDeleteDirectory(Path.Combine(modsPath, mod));
-            }
-            UnityEngine.Debug.Log("Archipelago AP Mod removed (toggle disabled)");
         }
 
-        // Supprimer Map Mod et ses dependencies si le toggle est désactivé
-        if (installMapModToggle == null || !installMapModToggle.isOn)
+        string fileName = !string.IsNullOrEmpty(forcedFileName) ? forcedFileName : defaultName;
+
+        string tempDir = Path.Combine(Application.persistentDataPath, "HKSingleTemp");
+        SafeDeleteDirectory(tempDir);
+        Directory.CreateDirectory(tempDir);
+
+        string tempFile = Path.Combine(tempDir, fileName);
+
+        yield return DownloadFile(data.url, tempFile);
+
+        if (!lastDownloadSuccess || !File.Exists(tempFile))
         {
-            foreach (string mod in MAP_MOD_DEPENDENCIES)
-            {
-                SafeDeleteDirectory(Path.Combine(modsPath, mod));
-            }
-            UnityEngine.Debug.Log("Archipelago Map Mod removed (toggle disabled)");
+            SafeDeleteDirectory(tempDir);
+            yield break;
         }
 
-        yield return null;
+        try
+        {
+            Directory.CreateDirectory(targetDir);
+            string target = Path.Combine(targetDir, fileName);
+
+            File.Copy(tempFile, target, true);
+            UnityEngine.Debug.Log("Installed " + fileName + " to " + target);
+            lastSingleFileSuccess = true;
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("Failed to copy " + fileName + ": " + e.Message);
+        }
+
+        SafeDeleteDirectory(tempDir);
+    }
+
+    IEnumerator DownloadFile(string url, string savePath)
+    {
+        lastDownloadSuccess = false;
+
+        UnityEngine.Debug.Log("Starting download from: " + url);
+
+        try
+        {
+            string dir = Path.GetDirectoryName(savePath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+
+            if (File.Exists(savePath))
+                File.Delete(savePath);
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogWarning("Could not prepare download path: " + e.Message);
+        }
+
+        using (UnityEngine.Networking.UnityWebRequest request = UnityEngine.Networking.UnityWebRequest.Get(url))
+        {
+            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerFile(savePath);
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                UnityEngine.Debug.LogError("Download error: " + request.error);
+                UnityEngine.Debug.LogError("Response code: " + request.responseCode);
+            }
+            else
+            {
+                lastDownloadSuccess = true;
+                UnityEngine.Debug.Log("Download complete! File size: " + new System.IO.FileInfo(savePath).Length + " bytes");
+            }
+        }
+    }
+
+    // =====================================================================
+    // UI
+    // =====================================================================
+
+    void ShowInfo(string message)
+    {
+        if (infoPanel == null || infoText == null)
+            return;
+
+        infoText.enableAutoSizing = infoDefaultAutoSizing;
+        infoText.fontSize = infoDefaultFontSize;
+        infoText.text = message;
+        infoPanel.SetActive(true);
+    }
+
+    void CloseInfoPanel()
+    {
+        if (infoPanel != null)
+            infoPanel.SetActive(false);
+    }
+
+    public void QuitLauncher()
+    {
+        Application.Quit();
+    }
+
+    // =====================================================================
+    // FILE HELPERS
+    // =====================================================================
+
+    void SafeDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, true);
+        }
+        catch { }
+    }
+
+    // Copy (not move) so it also works when the temp folder and the game are on different drives
+    void CopyDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+
+        foreach (string dir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, dir)));
+
+        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string dest = Path.Combine(target, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+            File.Copy(file, dest, true);
+        }
+    }
+
+    // =====================================================================
+    // PATHS / REMOTE CONFIG
+    // =====================================================================
+
+    string GetManagedPath()
+    {
+        return Path.Combine(gamePath, "hollow_knight_Data", "Managed");
+    }
+
+    string GetModsPath()
+    {
+        return Path.Combine(GetManagedPath(), ModsDirName);
+    }
+
+    string GetGamePath()
+    {
+        string[] quickPaths = new string[]
+        {
+            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFilesX86), "Steam", "steamapps", "common", steamGameFolderName),
+            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "Steam", "steamapps", "common", steamGameFolderName),
+        };
+
+        foreach (string path in quickPaths)
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    UnityEngine.Debug.Log("Found Game (Steam) at: " + path);
+                    return path;
+                }
+            }
+            catch { }
+        }
+
+        if (remoteConfig != null && remoteConfig.steamSearchPaths != null)
+        {
+            try
+            {
+                foreach (System.IO.DriveInfo drive in System.IO.DriveInfo.GetDrives())
+                {
+                    if (drive.DriveType != System.IO.DriveType.Fixed)
+                        continue;
+
+                    foreach (string relativePath in remoteConfig.steamSearchPaths)
+                    {
+                        if (string.IsNullOrEmpty(relativePath))
+                            continue;
+
+                        try
+                        {
+                            string path = Path.Combine(drive.Name, relativePath, steamGameFolderName);
+                            if (Directory.Exists(path))
+                            {
+                                UnityEngine.Debug.Log("Found Game (Steam, via remote config) at: " + path);
+                                return path;
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        UnityEngine.Debug.LogWarning("Game (Steam) not found.");
+        return "";
     }
 
     IEnumerator LoadRemoteConfig()
@@ -546,363 +881,24 @@ public class HollowKnightManualDL : MonoBehaviour
 
         if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
         {
-            UnityEngine.Debug.LogWarning("Config load failed (this is OK, config is optional): " + request.error);
+            UnityEngine.Debug.LogWarning("Config load failed: " + request.error);
+            ApplyConfig();
             configLoaded = true;
             yield break;
         }
 
         try
         {
-            remoteConfig = JsonUtility.FromJson<HollowKnightConfig>(request.downloadHandler.text);
+            remoteConfig = JsonUtility.FromJson<HKConfig>(request.downloadHandler.text);
             UnityEngine.Debug.Log("Remote config loaded successfully");
-            ApplyHollowKnightConfig();
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogWarning("Config parsing failed (this is OK, config is optional): " + e.Message);
+            UnityEngine.Debug.LogWarning("Config parsing failed: " + e.Message);
         }
+
+        ApplyConfig();
 
         configLoaded = true;
-    }
-
-    IEnumerator LaunchHollowKnight()
-    {
-        if (string.IsNullOrEmpty(hollowKnightPath))
-        {
-            ShowInfo("ERROR: Hollow Knight path not found!");
-            yield break;
-        }
-
-        string exePath = Path.Combine(hollowKnightPath, "hollow_knight.exe");
-
-        if (!File.Exists(exePath))
-        {
-            ShowInfo("ERROR: hollow_knight.exe not found at " + exePath);
-            UnityEngine.Debug.LogError("hollow_knight.exe not found at: " + exePath);
-            yield break;
-        }
-
-        ProcessStartInfo startInfo = new ProcessStartInfo()
-        {
-            FileName = exePath,
-            WorkingDirectory = hollowKnightPath,
-            UseShellExecute = true
-        };
-
-        try
-        {
-            hollowKnightProcess = Process.Start(startInfo);
-            UnityEngine.Debug.Log("Launched Hollow Knight from: " + exePath);
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Failed to launch Hollow Knight: " + e.Message);
-            ShowInfo("ERROR: Failed to launch Hollow Knight\n" + e.Message);
-            yield break;
-        }
-
-        yield return new WaitForSeconds(3f);
-
-        // Get all Hollow Knight processes
-        Process[] processes = Process.GetProcessesByName("hollow_knight");
-
-        if (processes.Length > 1)
-        {
-            UnityEngine.Debug.Log("Found " + processes.Length + " Hollow Knight processes. Closing the duplicate...");
-
-            for (int i = 1; i < processes.Length; i++)
-            {
-                try
-                {
-                    processes[i].Kill();
-                    UnityEngine.Debug.Log("Closed duplicate Hollow Knight process");
-                }
-                catch (System.Exception e)
-                {
-                    UnityEngine.Debug.LogError("Failed to close duplicate process: " + e.Message);
-                }
-            }
-        }
-    }
-
-    void CleanupProcesses()
-    {
-        try
-        {
-            Process[] processes = Process.GetProcessesByName("hollow_knight");
-            foreach (Process p in processes)
-            {
-                try
-                {
-                    p.Kill();
-                }
-                catch { }
-            }
-        }
-        catch { }
-    }
-
-    void SafeDeleteFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.SetAttributes(path, FileAttributes.Normal);
-                File.Delete(path);
-            }
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogWarning("Could not delete file: " + path + " - " + e.Message);
-        }
-    }
-
-    void SafeDeleteDirectory(string path)
-    {
-        if (!Directory.Exists(path))
-            return;
-
-        try
-        {
-            Directory.Delete(path, true);
-        }
-        catch
-        {
-            try
-            {
-                foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
-                {
-                    try
-                    {
-                        File.SetAttributes(file, FileAttributes.Normal);
-                        File.Delete(file);
-                    }
-                    catch { }
-                }
-                Directory.Delete(path, true);
-            }
-            catch { }
-        }
-    }
-
-    void CopyDirectory(string source, string target)
-    {
-        if (!Directory.Exists(source))
-            return;
-
-        if (!Directory.Exists(target))
-            Directory.CreateDirectory(target);
-
-        try
-        {
-            foreach (string file in Directory.GetFiles(source))
-            {
-                string destFile = Path.Combine(target, Path.GetFileName(file));
-                File.Copy(file, destFile, true);
-            }
-
-            foreach (string dir in Directory.GetDirectories(source))
-            {
-                string destDir = Path.Combine(target, Path.GetFileName(dir));
-                CopyDirectory(dir, destDir);
-            }
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error copying directory: " + e.Message);
-        }
-    }
-
-    void ShowInfo(string message)
-    {
-        if (infoPanel == null || infoText == null)
-            return;
-
-        infoText.text = message;
-        infoPanel.SetActive(true);
-    }
-
-    void CloseInfoPanel()
-    {
-        if (infoPanel != null)
-            infoPanel.SetActive(false);
-    }
-
-    string GetHollowKnightPath()
-    {
-        string[] quickPaths = new string[]
-        {
-            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFilesX86), "Steam", "steamapps", "common", "Hollow Knight"),
-            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "Steam", "steamapps", "common", "Hollow Knight"),
-            @"D:\Steam\steamapps\common\Hollow Knight",
-            @"D:\SteamLibrary\steamapps\common\Hollow Knight",
-            @"D:\steamapps\common\Hollow Knight",
-            @"E:\Steam\steamapps\common\Hollow Knight",
-            @"E:\SteamLibrary\steamapps\common\Hollow Knight",
-            @"E:\steamapps\common\Hollow Knight",
-        };
-
-        foreach (string path in quickPaths)
-        {
-            try
-            {
-                if (Directory.Exists(path))
-                {
-                    UnityEngine.Debug.Log("Found Hollow Knight at: " + path);
-                    return path;
-                }
-            }
-            catch { }
-        }
-
-        try
-        {
-            System.IO.DriveInfo[] drives = System.IO.DriveInfo.GetDrives();
-
-            foreach (System.IO.DriveInfo drive in drives)
-            {
-                if (drive.DriveType != System.IO.DriveType.Fixed)
-                    continue;
-
-                try
-                {
-                    string hkPath = Path.Combine(drive.Name, "Steam", "steamapps", "common", "Hollow Knight");
-                    if (Directory.Exists(hkPath))
-                        return hkPath;
-
-                    hkPath = Path.Combine(drive.Name, "SteamLibrary", "steamapps", "common", "Hollow Knight");
-                    if (Directory.Exists(hkPath))
-                        return hkPath;
-
-                    hkPath = Path.Combine(drive.Name, "steamapps", "common", "Hollow Knight");
-                    if (Directory.Exists(hkPath))
-                        return hkPath;
-
-                    hkPath = Path.Combine(drive.Name, "Program Files (x86)", "steamapps", "common", "Hollow Knight");
-                    if (Directory.Exists(hkPath))
-                        return hkPath;
-
-                    hkPath = Path.Combine(drive.Name, "Program Files", "steamapps", "common", "Hollow Knight");
-                    if (Directory.Exists(hkPath))
-                        return hkPath;
-                }
-                catch { }
-            }
-        }
-        catch { }
-
-        UnityEngine.Debug.LogWarning("Hollow Knight not found.");
-        return "";
-    }
-
-    void CreateVersionFile(string apModUrl)
-    {
-        try
-        {
-            string apModVersion = ExtractVersionFromUrl(apModUrl, "");
-
-            string versionFileName = "Hollow Knight Archipelago Version " + apModVersion + ".txt";
-            string content = "Archipelago Setup Tool by quack!\n";
-            content += "https://github.com/quackexclamationmark/Archipelago-Setup-Tool\n";
-            content += "\n";
-            content += "=== AP MOD ===\n";
-            content += "Downloaded from: " + apModUrl + "\n";
-            content += "Version: " + apModVersion + "\n";
-            content += "\n";
-            content += "Downloaded at: " + System.DateTime.Now + "\n";
-
-            DeleteOldVersionFiles();
-
-            string modsPath = Path.Combine(hollowKnightPath, "hollow_knight_Data", "Managed", "Mods");
-            if (Directory.Exists(modsPath))
-            {
-                string versionPath = Path.Combine(modsPath, versionFileName);
-                File.WriteAllText(versionPath, content);
-                UnityEngine.Debug.Log("Version file created: " + versionPath);
-            }
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error creating version file: " + e.Message);
-        }
-    }
-
-    void DeleteVersionFiles(string modsPath)
-    {
-        try
-        {
-            System.Text.RegularExpressions.Regex pattern = new System.Text.RegularExpressions.Regex(@"Hollow Knight Archipelago Version .+\.txt");
-
-            if (Directory.Exists(modsPath))
-            {
-                string[] modsFiles = Directory.GetFiles(modsPath);
-                foreach (string file in modsFiles)
-                {
-                    string fileName = Path.GetFileName(file);
-                    if (pattern.IsMatch(fileName))
-                    {
-                        try
-                        {
-                            File.Delete(file);
-                            UnityEngine.Debug.Log("Deleted version file: " + fileName);
-                        }
-                        catch (System.Exception e)
-                        {
-                            UnityEngine.Debug.LogWarning("Could not delete version file: " + e.Message);
-                        }
-                    }
-                }
-            }
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error cleaning up version files: " + e.Message);
-        }
-    }
-
-    void DeleteOldVersionFiles()
-    {
-        try
-        {
-            System.Text.RegularExpressions.Regex pattern = new System.Text.RegularExpressions.Regex(@"Hollow Knight Archipelago Version .+\.txt");
-
-            string modsPath = Path.Combine(hollowKnightPath, "hollow_knight_Data", "Managed", "Mods");
-            if (Directory.Exists(modsPath))
-            {
-                string[] modsFiles = Directory.GetFiles(modsPath);
-                foreach (string file in modsFiles)
-                {
-                    string fileName = Path.GetFileName(file);
-                    if (pattern.IsMatch(fileName))
-                    {
-                        try
-                        {
-                            File.Delete(file);
-                            UnityEngine.Debug.Log("Deleted old version file: " + fileName);
-                        }
-                        catch (System.Exception e)
-                        {
-                            UnityEngine.Debug.LogWarning("Could not delete old version file: " + e.Message);
-                        }
-                    }
-                }
-            }
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogError("Error cleaning up old version files: " + e.Message);
-        }
-    }
-
-    string ExtractVersionFromUrl(string url, string pattern)
-    {
-        System.Text.RegularExpressions.Regex githubPattern = new System.Text.RegularExpressions.Regex(@"/releases/download/([^/]+)/");
-        System.Text.RegularExpressions.Match githubMatch = githubPattern.Match(url);
-
-        if (githubMatch.Success)
-            return githubMatch.Groups[1].Value;
-
-        return "Unknown";
     }
 }

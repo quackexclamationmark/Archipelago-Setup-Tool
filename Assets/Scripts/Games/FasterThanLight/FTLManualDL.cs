@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -11,11 +12,18 @@ public class FTLManualDL : MonoBehaviour
 {
     public FileDownloader downloader;
 
-    [Header("FTL FILES")]
+    [Header("FTL FILES (VANILLA)")]
     public FileDownloader.FileData ftlApworld;
     public FileDownloader.FileData ftlPreloaded;
     public FileDownloader.FileData ftlAP;
     public FileDownloader.FileData ftlHyperspace;
+
+    [Header("FTL FILES (MV)")]
+    public FileDownloader.FileData ftlmvAP;
+    public FileDownloader.FileData ftlmvHyperspace;
+    public FileDownloader.FileData ftlmvApworld;
+    public FileDownloader.FileData ftlmvData;
+    public FileDownloader.FileData ftlmvAssets;
 
     [Header("PLATFORM SELECTION")]
     public Button steamButton;
@@ -26,14 +34,16 @@ public class FTLManualDL : MonoBehaviour
     public string steamGameFolderName = "FTL Faster Than Light";
     public string epicGameFolderName = "FasterThanLight";
 
+    [Header("VERSION SELECTION")]
+    public Button ftlVanillaButton;
+    public Button ftlMVButton;
+    public TextMeshProUGUI modeStatus;
+
     [Header("FEATURE TOGGLES")]
     public Toggle installAPWorldToggle;
     public Toggle installPreloadedToggle;
     public Toggle installAPModToggle;
     public Toggle installHyperspaceToggle;
-
-    [Header("LAUNCH OPTIONS")]
-    public Toggle secondLaunchToggle;
 
     [Header("REVERT OPTIONS")]
     public Toggle clearAPModsToggle;
@@ -53,12 +63,22 @@ public class FTLManualDL : MonoBehaviour
     private const string GameExeName = "FTLGame.exe";
     private const string GameExeBackupName = "FTLGame_orig.exe";
     private const string GameDatName = "ftl.dat";
-    private const string GameDatBackupName = "ftl_orig.dat";
+    private const string GameDatBackupName = "ftl.dat.vanilla";
     private const string FtlManDirName = "ftlman";
+    private const string FtlManExeName = "ftlman.exe";
+    private const string HyperspaceDllName = "Hyperspace.dll";
+    private const float HyperspaceWaitTimeoutSeconds = 1000f;
+    private const string HyperspaceInstructions =
+        "The mod manager will open, simply make sure that on the left, all the mods are selected (highlighted in blue). Now select 1.23.1 on the Hyperspace option. Then hit 'Scan' and finally 'Apply' and you can start playing";
     private const string ApModFileName = "ArchipelagoFTL.ftl";
     private const string SteamAppId = "212680";
 
-    private Process ftlProcess;
+    private const string MvApModFileName = "FTLArchipelago-MV.ftl";
+
+    private const string DefaultMvApUrl = "https://github.com/TheLiloji/FTLArchipelago/releases/download/v0.6.0-mv.1/FTLArchipelago-MV.ftl";
+    private const string DefaultMvHyperspaceUrl = "https://github.com/TheLiloji/FTLArchipelago/releases/download/v0.6.0-mv.1/Hyperspace.dll";
+    private const string DefaultMvApworldUrl = "https://github.com/TheLiloji/FTLArchipelago/releases/download/v0.6.0-mv.1/ftl_mv.apworld";
+
     private string ftlPath;
     private string pendingAction;
     private bool pendingFullClearConfirmation = false;
@@ -68,6 +88,17 @@ public class FTLManualDL : MonoBehaviour
     private bool lastApWorldInstallSuccess = false;
     private bool lastDownloadSuccess = false;
     private bool lastSingleFileSuccess = false;
+    private bool isMV = false;
+
+    private float infoDefaultFontSize = 36f;
+    private bool infoDefaultAutoSizing = false;
+    private TextMeshProUGUI okButtonText;
+    private string okDefaultLabel = "OK";
+
+    private bool IsMV
+    {
+        get { return isMV; }
+    }
 
     [System.Serializable]
     public class FTLConfig
@@ -76,6 +107,13 @@ public class FTLManualDL : MonoBehaviour
         public string ftlPreloaded;
         public string ftlAP;
         public string ftlHyperspace;
+
+        public string ftlmvAP;
+        public string ftlmvHyperspace;
+        public string ftlmvApworld;
+        public string ftlmvData;
+        public string ftlmvAssets;
+
         public string[] steamSearchPaths;
         public string[] epicSearchPaths;
         public string[] apSearchPaths;
@@ -92,9 +130,6 @@ public class FTLManualDL : MonoBehaviour
         SelectSteam();
 
         StartCoroutine(LoadRemoteConfig());
-
-        if (secondLaunchToggle != null)
-            secondLaunchToggle.isOn = false;
 
         if (confirmationPanel != null)
             confirmationPanel.SetActive(false);
@@ -131,6 +166,56 @@ public class FTLManualDL : MonoBehaviour
 
         if (installHyperspaceToggle != null)
             installHyperspaceToggle.isOn = true;
+
+        // Version buttons: Vanilla selected by default
+        if (ftlVanillaButton != null)
+            ftlVanillaButton.onClick.AddListener(OnVanillaButtonClicked);
+
+        if (ftlMVButton != null)
+            ftlMVButton.onClick.AddListener(OnMVButtonClicked);
+
+        SelectVanilla();
+
+        // Remember the default look of the info panel (restored after the Hyperspace countdown)
+        if (infoText != null)
+        {
+            infoDefaultFontSize = infoText.fontSize;
+            infoDefaultAutoSizing = infoText.enableAutoSizing;
+        }
+
+        if (infoOkButton != null)
+        {
+            okButtonText = infoOkButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (okButtonText != null)
+                okDefaultLabel = okButtonText.text;
+        }
+    }
+
+    // =====================================================================
+    // VERSION SELECTION (Vanilla / MV buttons, same logic as the platform buttons)
+    // =====================================================================
+
+    void OnVanillaButtonClicked() { SelectVanilla(); }
+    void OnMVButtonClicked() { SelectMV(); }
+
+    void SelectVanilla()
+    {
+        isMV = false;
+        UpdateModeStatus();
+        UnityEngine.Debug.Log("Switched to FTL Vanilla");
+    }
+
+    void SelectMV()
+    {
+        isMV = true;
+        UpdateModeStatus();
+        UnityEngine.Debug.Log("Switched to FTL MV");
+    }
+
+    void UpdateModeStatus()
+    {
+        if (modeStatus != null)
+            modeStatus.text = "Mode: " + (isMV ? "FTL MV" : "FTL Vanilla");
     }
 
     // =====================================================================
@@ -175,16 +260,44 @@ public class FTLManualDL : MonoBehaviour
         }
     }
 
+    void SetUrlIfNotEmpty(FileDownloader.FileData data, string url)
+    {
+        if (data != null && !string.IsNullOrEmpty(url))
+            data.url = url;
+    }
+
+    void SetUrlIfEmpty(FileDownloader.FileData data, string url)
+    {
+        if (data != null && string.IsNullOrEmpty(data.url))
+            data.url = url;
+    }
+
     void ApplyFTLConfig()
     {
-        if (remoteConfig == null)
-            return;
+        if (remoteConfig != null)
+        {
+            SetUrlIfNotEmpty(ftlApworld, remoteConfig.ftlApworld);
+            SetUrlIfNotEmpty(ftlPreloaded, remoteConfig.ftlPreloaded);
+            SetUrlIfNotEmpty(ftlAP, remoteConfig.ftlAP);
+            SetUrlIfNotEmpty(ftlHyperspace, remoteConfig.ftlHyperspace);
 
-        ftlApworld.url = remoteConfig.ftlApworld;
-        ftlPreloaded.url = remoteConfig.ftlPreloaded;
-        ftlAP.url = remoteConfig.ftlAP;
-        ftlHyperspace.url = remoteConfig.ftlHyperspace;
+            SetUrlIfNotEmpty(ftlmvAP, remoteConfig.ftlmvAP);
+            SetUrlIfNotEmpty(ftlmvHyperspace, remoteConfig.ftlmvHyperspace);
+            SetUrlIfNotEmpty(ftlmvApworld, remoteConfig.ftlmvApworld);
+            SetUrlIfNotEmpty(ftlmvData, remoteConfig.ftlmvData);
+            SetUrlIfNotEmpty(ftlmvAssets, remoteConfig.ftlmvAssets);
+        }
+
+        // Fallbacks for the known MV release files
+        SetUrlIfEmpty(ftlmvAP, DefaultMvApUrl);
+        SetUrlIfEmpty(ftlmvHyperspace, DefaultMvHyperspaceUrl);
+        SetUrlIfEmpty(ftlmvApworld, DefaultMvApworldUrl);
     }
+
+    // Data currently selected according to the active version
+    FileDownloader.FileData CurrentAP { get { return IsMV ? ftlmvAP : ftlAP; } }
+    FileDownloader.FileData CurrentHyperspace { get { return IsMV ? ftlmvHyperspace : ftlHyperspace; } }
+    FileDownloader.FileData CurrentApworld { get { return IsMV ? ftlmvApworld : ftlApworld; } }
 
     public void RunSetup()
     {
@@ -260,13 +373,55 @@ public class FTLManualDL : MonoBehaviour
             return;
         }
 
+        StartCoroutine(SetupRoutine(apworld, needsGamePath, hyperspace));
+    }
+
+    IEnumerator SetupRoutine(bool apworld, bool needsGamePath, bool hyperspace)
+    {
+        // Hyperspace is installed through ftlman: show the instructions first
+        if (hyperspace)
+            yield return HyperspaceInstructionsCountdown();
+
         if (apworld && !needsGamePath)
+            yield return APWorldOnlyFlow();
+        else
+            yield return InstallFlow();
+    }
+
+    // Shows the instructions with a 5..1 countdown on the OK button (not clickable during it),
+    // then waits for the user to press OK.
+    IEnumerator HyperspaceInstructionsCountdown()
+    {
+        if (infoPanel == null || infoText == null)
+            yield break;
+
+        ShowInfo(HyperspaceInstructions);
+        infoText.enableAutoSizing = false;
+        infoText.fontSize = 22f;
+
+        if (infoOkButton != null)
+            infoOkButton.interactable = false;
+
+        for (int i = 10; i >= 1; i--)
         {
-            StartCoroutine(APWorldOnlyFlow());
-            return;
+            SetOkLabel(i.ToString());
+            yield return new WaitForSeconds(1f);
         }
 
-        StartCoroutine(InstallFlow());
+        SetOkLabel(okDefaultLabel);
+
+        if (infoOkButton != null)
+            infoOkButton.interactable = true;
+
+        // Wait until the user presses OK (it closes the panel)
+        while (infoPanel != null && infoPanel.activeSelf)
+            yield return null;
+    }
+
+    void SetOkLabel(string label)
+    {
+        if (okButtonText != null)
+            okButtonText.text = label;
     }
 
     IEnumerator APWorldOnlyFlow()
@@ -281,12 +436,6 @@ public class FTLManualDL : MonoBehaviour
         if (!lastApWorldInstallSuccess)
             yield break;
 
-        if (secondLaunchToggle != null && secondLaunchToggle.isOn)
-        {
-            LaunchFTL();
-            yield return new WaitForSeconds(2f);
-        }
-
         ShowInfo("Installation complete!");
     }
 
@@ -300,27 +449,15 @@ public class FTLManualDL : MonoBehaviour
         bool hyperspace = installHyperspaceToggle != null && installHyperspaceToggle.isOn;
         bool apworld = installAPWorldToggle != null && installAPWorldToggle.isOn;
 
+        // Mode is read once so that it cannot change mid-install
+        bool mv = IsMV;
+        FileDownloader.FileData apData = mv ? ftlmvAP : ftlAP;
+        FileDownloader.FileData hyperspaceData = mv ? ftlmvHyperspace : ftlHyperspace;
+
         CleanupProcesses();
 
-        // 1) Before downloading anything: back up the original game files
-        if (preloaded)
-        {
-            ShowInfo("Backing up original game files...");
-
-            try
-            {
-                BackupFile(Path.Combine(ftlPath, GameDatName), Path.Combine(ftlPath, GameDatBackupName));
-                BackupFile(Path.Combine(ftlPath, GameExeName), Path.Combine(ftlPath, GameExeBackupName));
-            }
-            catch (System.Exception e)
-            {
-                UnityEngine.Debug.LogError("Failed to back up original files: " + e.Message);
-                ShowInfo("ERROR: Failed to rename original game files.\n" + e.Message);
-                yield break;
-            }
-        }
-
-        // 2) Preloaded (zip -> content of the inner sub-folder goes into the game folder)
+        // 1) Preloaded (zip -> content of the inner sub-folder goes into the game folder)
+        //    The zip does not contain FTLGame.exe / ftl.dat, the original files are never renamed here.
         if (preloaded)
         {
             ShowInfo("Installing Preloaded files...");
@@ -347,13 +484,18 @@ public class FTLManualDL : MonoBehaviour
             UnityEngine.Debug.Log("Preloaded installed successfully!");
         }
 
-        // 3) AP mod (single file -> ftlman\mods)
+        // 2) AP mod (single file -> ftlman\mods)
+        //    In MV mode, the data + assets zips are installed by the same "AP mod" toggle.
+        List<string> installedModFiles = new List<string>();
+
         if (apmod)
         {
-            ShowInfo("Installing AP mod...");
+            ShowInfo(mv ? "Installing AP mod (MV)..." : "Installing AP mod...");
 
             string modsDir = Path.Combine(ftlPath, FtlManDirName, "mods");
-            yield return InstallSingleFile(ftlAP, "ftl.dat", modsDir);
+
+            // MV: saved under the exact name used in modorder.json
+            yield return InstallSingleFile(apData, mv ? MvApModFileName : "ftl.dat", modsDir, mv ? MvApModFileName : null);
 
             if (!lastSingleFileSuccess)
             {
@@ -361,37 +503,54 @@ public class FTLManualDL : MonoBehaviour
                 yield break;
             }
 
-            CreateVersionFile(ftlAP.url);
-        }
+            CreateVersionFile(apData.url, mv);
 
-        // 4) Hyperspace (single file -> game folder)
-        if (hyperspace)
-        {
-            ShowInfo("Installing Hyperspace...");
-
-            yield return InstallSingleFile(ftlHyperspace, "Hyperspace.dll", ftlPath);
-
-            if (!lastSingleFileSuccess)
+            if (mv)
             {
-                ShowInfo("ERROR: Hyperspace download failed!");
-                yield break;
+                ShowInfo("Installing MV assets...");
+                yield return InstallSingleFile(ftlmvAssets, "ftlmv_assets.zip", modsDir);
+
+                if (!lastSingleFileSuccess)
+                {
+                    ShowInfo("ERROR: MV assets download failed!");
+                    yield break;
+                }
+
+                ShowInfo("Installing MV data...");
+                yield return InstallSingleFile(ftlmvData, "ftlmv_data.zip", modsDir);
+
+                if (!lastSingleFileSuccess)
+                {
+                    ShowInfo("ERROR: MV data download failed!");
+                    yield break;
+                }
+
+                // Exact order required at the top of modorder.json
+                // (names come from FileData.fileName, or from the download URL)
+                installedModFiles.Add(ResolveFileName(ftlmvAssets, "ftlmv_assets.zip"));
+                installedModFiles.Add(ResolveFileName(ftlmvData, "ftlmv_data.zip"));
+                installedModFiles.Add(MvApModFileName);
+            }
+            else
+            {
+                installedModFiles.Add(ApModFileName);
             }
         }
 
-        // 5) APWorld
+        // 3) APWorld
         if (apworld)
         {
             ShowInfo("Installing APWorld...");
             yield return InstallAPWorld();
         }
 
-        // 6) Config files (after everything is downloaded)
+        // 4) Config files (before ftlman is opened)
         try
         {
             WriteSettingsJson();
 
             if (apmod)
-                WriteModOrderJson();
+                WriteModOrderJson(installedModFiles, mv);
         }
         catch (System.Exception e)
         {
@@ -400,59 +559,135 @@ public class FTLManualDL : MonoBehaviour
             yield break;
         }
 
-        // 7) Launch
-        if (secondLaunchToggle != null && secondLaunchToggle.isOn)
+        // 5) Hyperspace: only installed once ftlman has been used to apply Hyperspace
+        if (hyperspace)
         {
-            ShowInfo("Launching FTL...");
-            LaunchFTL();
-
-            yield return new WaitForSeconds(2f);
-
-            CloseFTL();
-
-            yield return new WaitForSeconds(1f);
-
-            ShowInfo("Launching game...");
-            LaunchFTL();
+            yield return HyperspaceFlow(hyperspaceData);
+            yield break;
         }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
+
+        ShowInfo("Installation complete!");
     }
 
-    void BackupFile(string source, string backup)
+    bool HyperspaceFilesDetected()
     {
-        // If a backup already exists, the current file is a previously installed modded one: never overwrite the real original.
-        if (File.Exists(backup))
-        {
-            UnityEngine.Debug.Log("Backup already exists, skipping: " + backup);
-            return;
-        }
-
-        if (!File.Exists(source))
-        {
-            UnityEngine.Debug.LogWarning("File to back up not found: " + source);
-            return;
-        }
-
-        File.Move(source, backup);
-        UnityEngine.Debug.Log("Renamed " + source + " -> " + backup);
+        return File.Exists(Path.Combine(ftlPath, HyperspaceDllName))
+            && File.Exists(Path.Combine(ftlPath, GameDatBackupName))
+            && File.Exists(Path.Combine(ftlPath, GameExeBackupName));
     }
 
-    IEnumerator InstallSingleFile(FileDownloader.FileData data, string defaultName, string targetDir)
+    IEnumerator HyperspaceFlow(FileDownloader.FileData hyperspaceData)
+    {
+        ShowInfo("Opening FTL Manager...");
+
+        if (!LaunchFtlMan())
+            yield break;
+
+        ShowInfo("Waiting for Hyperspace to be applied in FTL Manager...");
+
+        float elapsed = 0f;
+
+        // Wait for Hyperspace.dll, ftl.dat.vanilla and FTLGame_orig.exe
+        while (!HyperspaceFilesDetected())
+        {
+            if (elapsed >= HyperspaceWaitTimeoutSeconds)
+            {
+                ShowInfo("ERROR: Hyperspace was not detected.\nApply Hyperspace in FTL Manager, then run the setup again.");
+                yield break;
+            }
+
+            elapsed += 1f;
+            yield return new WaitForSeconds(1f);
+        }
+
+        // Let ftlman finish writing its files
+        yield return new WaitForSeconds(3f);
+
+        ShowInfo("Installing Hyperspace...");
+
+        yield return InstallSingleFile(hyperspaceData, HyperspaceDllName, ftlPath);
+
+        if (!lastSingleFileSuccess)
+        {
+            ShowInfo("ERROR: Hyperspace download failed!");
+            yield break;
+        }
+
+        ShowInfo("Installation complete!");
+    }
+
+    // Launches ftlman.exe as administrator. Returns false (after showing an error) if it could not be started.
+    bool LaunchFtlMan()
+    {
+        string ftlManDir = Path.Combine(ftlPath, FtlManDirName);
+        string exePath = Path.Combine(ftlManDir, FtlManExeName);
+
+        try
+        {
+            if (!File.Exists(exePath))
+            {
+                UnityEngine.Debug.LogWarning("ftlman.exe not found: " + exePath);
+                ShowInfo("ERROR: ftlman.exe was not found (Hyperspace needs FTL Manager):\n" + exePath);
+                return false;
+            }
+
+            ProcessStartInfo startInfo = new ProcessStartInfo(exePath);
+            startInfo.WorkingDirectory = ftlManDir;
+            startInfo.UseShellExecute = true;
+            startInfo.Verb = "runas"; // run as administrator
+            Process.Start(startInfo);
+
+            UnityEngine.Debug.Log("Launched FTL Manager (admin): " + exePath);
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            // 1223 = the user cancelled the UAC prompt
+            if (e.NativeErrorCode == 1223)
+            {
+                UnityEngine.Debug.LogWarning("Admin prompt cancelled by the user.");
+                ShowInfo("ERROR: FTL Manager was not launched (administrator permission refused).");
+            }
+            else
+            {
+                UnityEngine.Debug.LogWarning("Failed to launch FTL Manager: " + e.Message);
+                ShowInfo("ERROR: FTL Manager could not be launched.\n" + e.Message);
+            }
+            return false;
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogWarning("Failed to launch FTL Manager: " + e.Message);
+            ShowInfo("ERROR: FTL Manager could not be launched.\n" + e.Message);
+            return false;
+        }
+    }
+
+    string ResolveFileName(FileDownloader.FileData data, string defaultName)
+    {
+        if (data == null)
+            return defaultName;
+
+        if (!string.IsNullOrEmpty(data.fileName))
+            return data.fileName;
+
+        if (!string.IsNullOrEmpty(data.url))
+            return GetFileNameFromUrl(data.url, defaultName);
+
+        return defaultName;
+    }
+
+    IEnumerator InstallSingleFile(FileDownloader.FileData data, string defaultName, string targetDir, string forcedFileName = null)
     {
         lastSingleFileSuccess = false;
 
-        if (string.IsNullOrEmpty(data.url))
+        if (data == null || string.IsNullOrEmpty(data.url))
         {
             UnityEngine.Debug.LogError("URL not set for " + defaultName);
             yield break;
         }
 
-        string fileName = data.fileName;
-        if (string.IsNullOrEmpty(fileName))
-            fileName = GetFileNameFromUrl(data.url, defaultName);
+        string fileName = !string.IsNullOrEmpty(forcedFileName) ? forcedFileName : ResolveFileName(data, defaultName);
 
         string tempDir = Path.Combine(Application.persistentDataPath, "FTLSingleTemp");
         SafeDeleteDirectory(tempDir);
@@ -558,23 +793,64 @@ public class FTLManualDL : MonoBehaviour
         UnityEngine.Debug.Log("settings.json created: " + settingsPath);
     }
 
-    void WriteModOrderJson()
+    string BuildModOrderEntries(List<string> modFiles)
     {
+        List<string> entries = new List<string>();
+
+        foreach (string modFile in modFiles)
+            entries.Add("{\"filename\":\"" + EscapeJsonString(modFile) + "\",\"enabled\":true}");
+
+        return string.Join(",", entries.ToArray());
+    }
+
+    void WriteModOrderJson(List<string> modFiles, bool enforceFirst)
+    {
+        if (modFiles == null || modFiles.Count == 0)
+            return;
+
         string modsDir = Path.Combine(ftlPath, FtlManDirName, "mods");
         Directory.CreateDirectory(modsDir);
 
         string modOrderPath = Path.Combine(modsDir, "modorder.json");
-        string defaultJson = "{\"hyperspace\":null,\"order\":[{\"filename\":\"" + ApModFileName + "\",\"enabled\":true}]}";
-        string entry = "{\"filename\":\"" + ApModFileName + "\",\"enabled\":true}";
 
         if (File.Exists(modOrderPath))
         {
             string text = File.ReadAllText(modOrderPath);
 
-            if (text.Contains("\"" + ApModFileName + "\""))
+            if (enforceFirst)
             {
-                UnityEngine.Debug.Log("modorder.json already contains " + ApModFileName);
-                return;
+                // MV: remove any existing entry of these mods, then put them first in the exact given order.
+                // Other mods are kept untouched, after them.
+                foreach (string modFile in modFiles)
+                {
+                    text = Regex.Replace(
+                        text,
+                        "\\{[^{}]*\"filename\"\\s*:\\s*\"" + Regex.Escape(EscapeJsonString(modFile)) + "\"[^{}]*\\}",
+                        "");
+                }
+
+                // Clean up the commas left by the removals
+                text = Regex.Replace(text, @",\s*,", ",");
+                text = Regex.Replace(text, @"\[\s*,", "[");
+                text = Regex.Replace(text, @",\s*\]", "]");
+            }
+            else
+            {
+                // Vanilla: only add the mods that are not already listed
+                List<string> missing = new List<string>();
+                foreach (string modFile in modFiles)
+                {
+                    if (!text.Contains("\"" + EscapeJsonString(modFile) + "\""))
+                        missing.Add(modFile);
+                }
+
+                if (missing.Count == 0)
+                {
+                    UnityEngine.Debug.Log("modorder.json already contains all mods");
+                    return;
+                }
+
+                modFiles = missing;
             }
 
             Match m = new Regex("\"order\"\\s*:\\s*\\[").Match(text);
@@ -584,15 +860,30 @@ public class FTLManualDL : MonoBehaviour
                 int insertAt = m.Index + m.Length;
                 bool emptyArray = Regex.IsMatch(text.Substring(insertAt), @"^\s*\]");
 
-                text = text.Insert(insertAt, entry + (emptyArray ? "" : ","));
+                text = text.Insert(insertAt, BuildModOrderEntries(modFiles) + (emptyArray ? "" : ","));
                 File.WriteAllText(modOrderPath, text);
-                UnityEngine.Debug.Log("Added " + ApModFileName + " first in existing modorder.json");
+                UnityEngine.Debug.Log("Updated modorder.json (mods placed first)");
                 return;
             }
         }
 
+        string defaultJson = "{\"hyperspace\":null,\"order\":[" + BuildModOrderEntries(modFiles) + "]}";
         File.WriteAllText(modOrderPath, defaultJson);
         UnityEngine.Debug.Log("modorder.json created: " + modOrderPath);
+    }
+
+    // File names of every mod this tool can install in ftlman\mods (vanilla + MV)
+    HashSet<string> GetManagedModFileNames()
+    {
+        HashSet<string> names = new HashSet<string>();
+
+        names.Add(ApModFileName);
+        names.Add(ResolveFileName(ftlAP, ApModFileName));
+        names.Add(MvApModFileName);
+        names.Add(ResolveFileName(ftlmvData, "ftlmv_data.zip"));
+        names.Add(ResolveFileName(ftlmvAssets, "ftlmv_assets.zip"));
+
+        return names;
     }
 
     // =====================================================================
@@ -625,7 +916,10 @@ public class FTLManualDL : MonoBehaviour
 
             ShowInfo("Removing AP mods...");
 
-            SafeDeleteFileSync(Path.Combine(ftlPath, FtlManDirName, "mods", ApModFileName));
+            string modsDir = Path.Combine(ftlPath, FtlManDirName, "mods");
+            foreach (string modFile in GetManagedModFileNames())
+                SafeDeleteFileSync(Path.Combine(modsDir, modFile));
+
             DeleteOldVersionFiles();
 
             ShowInfo("AP mods removed successfully!");
@@ -659,16 +953,17 @@ public class FTLManualDL : MonoBehaviour
     {
         ShowInfo("Clearing FTL...");
 
+        // FTLGame.exe and ftl.dat are handled below: they are only replaced
+        // if ftlman created FTLGame_orig.exe / ftl.dat.vanilla.
         string[] filesToDelete = new string[]
         {
             "FTL_HS.log",
             "zhl.log",
-            GameDatName,
             "settings.ini",
             "FTL_HS.log.bak",
             "zhl.log.bak",
-            GameExeName,
-            "xinput1_4.dll"
+            "xinput1_4.dll",
+            HyperspaceDllName
         };
 
         foreach (string file in filesToDelete)
@@ -677,7 +972,8 @@ public class FTLManualDL : MonoBehaviour
         SafeDeleteDirectory(Path.Combine(ftlPath, FtlManDirName));
         DeleteOldVersionFiles();
 
-        // Restore the original files
+        // If FTLGame_orig.exe and/or ftl.dat.vanilla exist (created by ftlman), delete the patched
+        // FTLGame.exe and/or ftl.dat and give the originals their real name back.
         try
         {
             RestoreFile(Path.Combine(ftlPath, GameExeBackupName), Path.Combine(ftlPath, GameExeName));
@@ -715,7 +1011,7 @@ public class FTLManualDL : MonoBehaviour
     {
         if (!File.Exists(backup))
         {
-            UnityEngine.Debug.LogWarning("Backup not found, cannot restore: " + backup);
+            UnityEngine.Debug.Log("No legacy backup to restore: " + backup);
             return;
         }
 
@@ -737,11 +1033,13 @@ public class FTLManualDL : MonoBehaviour
         if (Directory.GetDirectories(modsPath).Length > 0)
             return true;
 
+        HashSet<string> managed = GetManagedModFileNames();
+
         foreach (string file in Directory.GetFiles(modsPath))
         {
             string fileName = Path.GetFileName(file);
 
-            if (fileName == ApModFileName || fileName == "modorder.json")
+            if (managed.Contains(fileName) || fileName == "modorder.json")
                 continue;
 
             return true;
@@ -759,6 +1057,8 @@ public class FTLManualDL : MonoBehaviour
         if (infoPanel == null || infoText == null)
             return;
 
+        infoText.enableAutoSizing = infoDefaultAutoSizing;
+        infoText.fontSize = infoDefaultFontSize;
         infoText.text = message;
         infoPanel.SetActive(true);
     }
@@ -788,25 +1088,27 @@ public class FTLManualDL : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
         }
 
-        UnityEngine.Debug.Log("Config loaded. APWorld URL: " + ftlApworld.url);
+        bool mv = IsMV;
+        FileDownloader.FileData apworldData = mv ? ftlmvApworld : ftlApworld;
+        string defaultApworldName = mv ? "ftl_mv.apworld" : "ftl.apworld";
 
-        if (string.IsNullOrEmpty(ftlApworld.url))
+        UnityEngine.Debug.Log("Config loaded. APWorld URL: " + apworldData.url);
+
+        if (string.IsNullOrEmpty(apworldData.url))
         {
             ShowInfo("ERROR: APWorld URL is empty!");
             UnityEngine.Debug.LogError("APWorld URL not set!");
             yield break;
         }
 
-        string fileName = ftlApworld.fileName;
-        if (string.IsNullOrEmpty(fileName))
-            fileName = GetFileNameFromUrl(ftlApworld.url, "ftl.apworld");
+        string fileName = ResolveFileName(apworldData, defaultApworldName);
 
         string localPath = Path.Combine(Application.persistentDataPath, fileName);
 
-        UnityEngine.Debug.Log("Downloading APWorld from: " + ftlApworld.url);
+        UnityEngine.Debug.Log("Downloading APWorld from: " + apworldData.url);
         UnityEngine.Debug.Log("Saving to: " + localPath);
 
-        yield return DownloadFile(ftlApworld.url, localPath);
+        yield return DownloadFile(apworldData.url, localPath);
 
         if (!File.Exists(localPath))
         {
@@ -919,42 +1221,21 @@ public class FTLManualDL : MonoBehaviour
     // PROCESSES
     // =====================================================================
 
-    void LaunchFTL()
-    {
-        string exePath = Path.Combine(ftlPath, GameExeName);
-
-        try
-        {
-            if (File.Exists(exePath))
-                ftlProcess = Process.Start(exePath);
-        }
-        catch (System.Exception e)
-        {
-            UnityEngine.Debug.LogWarning("Failed to launch FTL: " + e.Message);
-        }
-    }
-
-    void CloseFTL()
-    {
-        try
-        {
-            if (ftlProcess != null && !ftlProcess.HasExited)
-            {
-                ftlProcess.Kill();
-                ftlProcess.Dispose();
-                ftlProcess = null;
-            }
-        }
-        catch { }
-    }
-
     void CleanupProcesses()
     {
-        CloseFTL();
-
         try
         {
             foreach (Process p in Process.GetProcessesByName("FTLGame"))
+            {
+                try { p.Kill(); } catch { }
+            }
+        }
+        catch { }
+
+        // ftlman can lock files in its own folder
+        try
+        {
+            foreach (Process p in Process.GetProcessesByName("ftlman"))
             {
                 try { p.Kill(); } catch { }
             }
@@ -1043,7 +1324,7 @@ public class FTLManualDL : MonoBehaviour
     // VERSION FILES (game root only)
     // =====================================================================
 
-    void CreateVersionFile(string apUrl)
+    void CreateVersionFile(string apUrl, bool mv)
     {
         try
         {
@@ -1053,7 +1334,7 @@ public class FTLManualDL : MonoBehaviour
             string content = "FTL AP Setup Tool\n";
             content += "https://github.com/quackexclamationmark/Archipelago-Setup-Tool\n";
             content += "\n";
-            content += "=== AP MOD ===\n";
+            content += mv ? "=== AP MOD (MV) ===\n" : "=== AP MOD ===\n";
             content += "Downloaded from: " + apUrl + "\n";
             content += "Version: " + apVersion + "\n";
             content += "\n";
@@ -1297,6 +1578,7 @@ public class FTLManualDL : MonoBehaviour
         if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
         {
             UnityEngine.Debug.LogWarning("Config load failed (this is OK, config is optional): " + request.error);
+            ApplyFTLConfig(); // still applies the MV default URLs
             configLoaded = true;
             yield break;
         }
@@ -1305,12 +1587,13 @@ public class FTLManualDL : MonoBehaviour
         {
             remoteConfig = JsonUtility.FromJson<FTLConfig>(request.downloadHandler.text);
             UnityEngine.Debug.Log("Remote config loaded successfully");
-            ApplyFTLConfig();
         }
         catch (System.Exception e)
         {
             UnityEngine.Debug.LogWarning("Config parsing failed (this is OK, config is optional): " + e.Message);
         }
+
+        ApplyFTLConfig();
 
         configLoaded = true;
 
