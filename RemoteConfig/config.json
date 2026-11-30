@@ -269,7 +269,7 @@
 
     "deadcellsApworld": "https://github.com/Maxlamenace572/DeadCellsArchipelago/releases/download/0.2.1/dead_cells.apworld",
     "deadcellsAP": "https://github.com/Maxlamenace572/DeadCellsArchipelago/releases/download/0.2.1/mods.zip",
-    "deadcellsCoreModding": "https://github.com/dead-cells-core-modding/core/releases/download/v35.16.2/win-x64.zip",
+    "deadcellsCoreModding": "https://github.com/dead-cells-core-modding/core/releases/download/v35.16.3/win-x64.zip",
 
     "drdrApworld": "https://github.com/Str8UpWHITE64/DRAP/releases/download/1.1.1/drdr.apworld",
     "drdrAP": "https://github.com/Str8UpWHITE64/DRAP/releases/download/1.1.1/DRAP_1.1.1.zip",
@@ -431,7 +431,7 @@
     "metalhellAP": "https://github.com/DanielSchaack/Metal-Hellsinger-AP-Mod/releases/download/1.1.4/MetalHellsingerApMod.zip",
     "metalhellBepInEx": "https://builds.bepinex.dev/projects/bepinex_be/785/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.785%2B6abdba4.zip",
 
-    "metfusApworld": "https://github.com/StalledStorm/ArchipelagoMine/releases/download/v1.23.0/metroidfusion.apworld",
+    "metfusApworld": "https://github.com/StalledStorm/ArchipelagoMine/releases/download/v1.23.2/metroidfusion.apworld",
     "metfusBizHawk": "https://github.com/TASEmulators/BizHawk/releases/download/2.11.1/BizHawk-2.11.1-win-x64.zip",
 
     "mthApworld": "https://github.com/FyreDay/Archipelago-MinaTheHollower/releases/download/v1.1.2/mina_the_hollower.apworld",
@@ -484,8 +484,8 @@
 
     "oriwispsApworld": "https://github.com/Satisha10/APwotw_release/releases/download/v0.6.5/ori_wotw.apworld",
 
-    "outerwildsAP": "https://github.com/IxrecsRandomizers/OuterWildsArchipelagoRandomizer/releases/download/v1.4.2/Ixrec.ArchipelagoRandomizer.zip",
-    "outerwildsApworld": "https://github.com/IxrecsRandomizers/OuterWildsArchipelagoRandomizer/releases/download/v1.4.2/outer_wilds.apworld",
+    "outerwildsAP": "https://github.com/IxrecsRandomizers/OuterWildsArchipelagoRandomizer/releases/download/v1.4.3/Ixrec.ArchipelagoRandomizer.zip",
+    "outerwildsApworld": "https://github.com/IxrecsRandomizers/OuterWildsArchipelagoRandomizer/releases/download/v1.4.3/outer_wilds.apworld",
     "outerwildsOWML": "https://github.com/ow-mods/owml/releases/download/2.16.3/OWML.zip",
     "outerwildsCustomShipLog": "https://github.com/dgarroDC/CustomShipLogModes/releases/download/1.2.1/dgarro.CustomShipLogModes.zip",
     "outerwildsEnableMeditation": "https://github.com/xen-42/outer-wilds-meditation/releases/download/1.0.0/xen.EnableMeditation.zip",
