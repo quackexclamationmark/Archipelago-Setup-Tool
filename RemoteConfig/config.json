@@ -757,7 +757,7 @@
 
     "toemBepInEx": "https://builds.bepinex.dev/projects/bepinex_be/785/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.785%2B6abdba4.zip",
     "toemAP": "https://github.com/quackexclamationmark/Archipelago-Setup-Tool/raw/refs/heads/main/RemoteConfig/ToemArchipelagoMod.zip",
-    "toemApworld": "https://github.com/bbernardoni/Archipelago.TOEM/releases/download/2.2.0/toem.apworld",
+    "toemApworld": "https://github.com/bbernardoni/Archipelago.TOEM/releases/download/2.2.1/toem.apworld",
 
     "tabsAP": "https://github.com/duckboycool/TABS-Archipelago/releases/download/v0.1.0/TABS_AP-0.1.0.zip",
     "tabsApworld": "https://github.com/duckboycool/TABS-Archipelago/releases/download/v0.1.0/tabs.apworld",
