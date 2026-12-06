@@ -185,7 +185,7 @@
     "bo3AP": "https://github.com/colin969/bo3_archipelago/releases/download/0.5.12/BO3APMod.zip",
     "bo3APDownpatch": "https://github.com/colin969/bo3_archipelago/releases/download/0.5.7/BO3APMod-Downgraded.zip",
 
-    "btd6AP": "https://github.com/Matt41321/BloonsArchipelago/releases/download/0.10.1/BloonsArchipelago.dll",
+    "btd6AP": "https://github.com/Matt41321/BloonsArchipelago/releases/download/0.10.2/BloonsArchipelago.dll",
     "btd6MelonLoader": "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/MelonLoader.x64.zip",
     "btd6Apworld": "https://github.com/Matt41321/Archipelago/releases/download/v0.8.4/bloonstd6.apworld",
     "btd6ModHelper": "https://github.com/gurrenm3/BTD-Mod-Helper/releases/download/3.6.14/Btd6ModHelper.dll",
@@ -193,7 +193,7 @@
     "btd6EGComp": "https://github.com/GrahamKracker/BTD6EpicGamesModCompat/releases/download/1.2.1/BTD6EpicGamesModCompat.dll",
 
     "blueprinceBepInEx": "https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip",
-    "blueprinceAP": "https://github.com/Yascob99/BluePrinceArchipelago/releases/download/Alpha-0.2.0/BluePrinceArchipelago.BepInEx0.2.0.zip",
+    "blueprinceAP": "https://github.com/Yascob99/BluePrinceArchipelago/releases/download/Alpha-0.2.1/BluePrinceArchipelago.BepInEx0.2.1.zip",
     "blueprinceApworld": "https://github.com/BatmenzDW/Archipelago/releases/download/v0.1.4/blueprince.apworld",
 
     "bombrushBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
@@ -269,13 +269,13 @@
 
     "deadcellsApworld": "https://github.com/Maxlamenace572/DeadCellsArchipelago/releases/download/0.2.1/dead_cells.apworld",
     "deadcellsAP": "https://github.com/Maxlamenace572/DeadCellsArchipelago/releases/download/0.2.1/mods.zip",
-    "deadcellsCoreModding": "https://github.com/dead-cells-core-modding/core/releases/download/v35.16.3/win-x64.zip",
+    "deadcellsCoreModding": "https://github.com/dead-cells-core-modding/core/releases/download/v35.16.4/win-x64.zip",
 
     "drdrApworld": "https://github.com/Str8UpWHITE64/DRAP/releases/download/1.1.1/drdr.apworld",
     "drdrAP": "https://github.com/Str8UpWHITE64/DRAP/releases/download/1.1.1/DRAP_1.1.1.zip",
 
-    "deltaruneAP": "https://github.com/Tenebrosful/DeltaruneAP-mod/releases/download/v2.3.1-2/archipelago-2_3_1-2_bsdiff.zip",
-    "deltaruneApworld": "https://github.com/theemeraldsword85/DELTARUNEAP/releases/download/v2.3.1%2Bhotfix1/deltarune.apworld",
+    "deltaruneAP": "https://github.com/Tenebrosful/DeltaruneAP-mod/releases/download/v2.3.2-1/archipelago-2_3_2-1_bsdiff.zip",
+    "deltaruneApworld": "https://github.com/theemeraldsword85/DELTARUNEAP/releases/download/v2.3.2%2Bhotfix1/deltarune.apworld",
 
     "demontidesMelonLoader": "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/MelonLoader.x64.zip",
     "demontidesAP": "https://github.com/estradiol-valerate/DemonTidesAP/releases/download/v0.0.1/DemonTidesAP.zip",
@@ -287,10 +287,10 @@
 
     "hereticAP": "https://github.com/ArchipelagoDoom/APDoom/releases/download/v2.0.0/APDoom-2.0-Windows-x64.zip",
 
-    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.7.3/DoomEternalArchipelago-v0.7.3-windows-x86_64.zip",
+    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.0/DoomEternalArchipelago-v0.8.0-windows-x86_64.zip",
     "doometernalMeathook": "https://github.com/brongo/m3337ho0o0ok/releases/download/v7.2/XINPUT1_3.dll",
     "doometernalModInjector": "https://gamebanana.com/dl/1765017",
-    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.7.3/doometernal.apworld",
+    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.0/doometernal.apworld",
     
     "dredgeAP": "https://github.com/quackexclamationmark/Archipelago-Setup-Tool/raw/refs/heads/main/RemoteConfig/Preloaded-DREDGE.zip",
     "dredgeApworld": "https://github.com/alextric234/ArchipelagoDredge/releases/download/dredge_0.6.0/dredge.apworld",
@@ -360,8 +360,8 @@
     "hollowknightLumafly": "https://github.com/TheMulhima/Lumafly/releases/download/v3.3.0.0/Lumafly.exe",
 
     "hksilksongBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
-    "hksilksongAP": "https://github.com/Batatvideogames/silksong-archipelago-randomizer/releases/download/v0.5.4/Silksong.Randomizer.0.5.4.rar",
-    "hksilksongApworld": "https://github.com/Batatvideogames/silksong-archipelago-randomizer/releases/download/v0.5.4/silksong.apworld",
+    "hksilksongAP": "https://github.com/Batatvideogames/silksong-archipelago-randomizer/releases/download/v0.6.0/Silksong.Randomizer.0.6.0.rar",
+    "hksilksongApworld": "https://github.com/Batatvideogames/silksong-archipelago-randomizer/releases/download/v0.6.0/silksong.apworld",
     "hksilksongBench": "https://github.com/homothetyhk/Silksong.Benchwarp/releases/download/v1.2.0/homothety-Benchwarp-1.2.0.zip",
     "hksilksongAssetHelper": "https://thunderstore.io/package/download/silksong_modding/AssetHelper/1.3.2/",
     "hksilksongMonoDetourBep5": "https://thunderstore.io/package/download/MonoDetour/MonoDetour_BepInEx_5/0.7.16/",
@@ -470,7 +470,7 @@
     "okamihdApworld": "https://github.com/Amapelago/world/releases/download/0.5.6/okamihd.apworld",
     "okamihdAP": "https://github.com/Axertin/okami-apclient/releases/download/v0.8.2/okami-apclient-v0.8.2.zip",
 
-    "openrct2DL": "https://github.com/OpenRCT2/OpenRCT2/releases/download/v0.5.7/OpenRCT2-v0.5.7-windows-installer-x64.exe",
+    "openrct2DL": "https://github.com/OpenRCT2/OpenRCT2/releases/download/v0.5.8/OpenRCT2-v0.5.8-windows-installer-x64.exe",
     "openrct2Apworld": "https://github.com/Crazycolbster/rollercoaster-tycoon-randomizer/releases/download/v0.1.22.1-beta/openrct2.apworld",
     "openrct2Randomizer": "https://github.com/Crazycolbster/rollercoaster-tycoon-randomizer/releases/download/v0.1.22.1-beta/rctrando.js",
     "openrct2APVanillaAsync": "https://github.com/Crazycolbster/rollercoaster-tycoon-randomizer/releases/download/v0.1.22.1-beta/Archipelago.Madness.Vanilla.Asynchronus.park",
@@ -498,10 +498,10 @@
     "pmttydApworld": "https://github.com/jamesbrq/ArchipelagoTTYD/releases/download/v0.15.0/ttyd.apworld",
     "pmttydDolphin": "https://dl.dolphin-emu.org/releases/2606/dolphin-2606-x64.7z",
 
-    "peakAP": "https://github.com/Mickemoose/peak-archipelago/releases/download/0.6.2/peakpelago_0.6.2.zip",
+    "peakAP": "https://github.com/Mickemoose/peak-archipelago/releases/download/0.6.3-RC-1/peakpelago_0.6.3.zip",
     "peakBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
     "peakBepInExLinux": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_linux_x64_5.4.23.5.zip",
-    "peakApworld": "https://github.com/Mickemoose/peak-archipelago/releases/download/0.6.2/peak.apworld",
+    "peakApworld": "https://github.com/Mickemoose/peak-archipelago/releases/download/0.6.3-RC-1/peak.apworld",
     "peakVersion": "https://thunderstore.io/package/download/kirigiri/PeakVersionBypass/1.0.2/",
     
     "peaksofyoreAP": "https://thunderstore.io/package/download/c0der23/PeaksOfArchipelago/2.2.1/",
@@ -723,8 +723,8 @@
     "tcgApworld": "https://github.com/FyreDay/Archipelago-TCGCardShopSimulator/releases/download/v1.2.0/tcg_card_shop_simulator.apworld",
     "tcgAP": "https://github.com/FyreDay/TCG-CardShop-Sim-APClient/releases/download/v1.2.0/TCG_AP_Client_v1.2.0.zip",
 
-    "tftApworld": "https://github.com/Alpaka623/tft-archipelago-releases/releases/download/v0.5.12/tft_archipelago.apworld",
-    "tftAP": "https://github.com/Alpaka623/tft-archipelago-releases/releases/download/v0.5.12/TFT-Archipelago-Setup-0.5.12.exe",
+    "tftApworld": "https://github.com/Alpaka623/tft-archipelago-releases/releases/download/v0.5.13/tft_archipelago.apworld",
+    "tftAP": "https://github.com/Alpaka623/tft-archipelago-releases/releases/download/v0.5.13/TFT-Archipelago-Setup-0.5.13.exe",
 
     "tboiApworld": "https://github.com/NaveTK/Archipelago/releases/download/v0.4.3/tboir.apworld",
     "tboiSaveInstaller": "https://github.com/Zamiell/isaac-save-installer/releases/download/1.2.1/isaac-save-installer.exe",
