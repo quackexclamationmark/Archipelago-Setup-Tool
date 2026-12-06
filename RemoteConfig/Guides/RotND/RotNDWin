@@ -2,11 +2,11 @@
 
 "[HEADER] Downloaded",
 "kill",
-"• BepInEx (+ changelog.txt, .doorstop_version, doorstop_config.ini & winhttp.dll)\n• RiftArchipelago folder (Archipelago Mod)\n• rotn.apworld",
+"• BepInEx (+ changelog.txt, .doorstop_version, doorstop_config.ini & winhttp.dll)\n• RiftArchipelago folder (Archipelago Mod)\n• RiftOfTheNecroManager.dll\n• rotn.apworld",
 "kill",
 "[HEADER] Installation Infos",
 "kill",
-"When you click 'START SETUP' in the SETUP tab, rotn.apworld will be installed and moved into the custom_worlds folder within the Archipelago Launcher directory. BepInEx will then be downloaded into the RotND game directory, along with the required mod folder, which will be placed inside 'Rift of the NecroDancer\\BepInEx\\plugins'.",
+"When you click 'START SETUP' in the SETUP tab, rotn.apworld will be installed and moved into the custom_worlds folder within the Archipelago Launcher directory. BepInEx will then be downloaded into the RotND game directory, along with the required AP mod folder and the Mod Manager dll, which will both be placed inside 'RiftOfTheNecroDancerOSTVolume1\\BepInEx\\plugins'.",
 "kill",
 "[HEADER] apworld / yaml Infos",
 "kill",
