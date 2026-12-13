@@ -188,8 +188,8 @@
     "btd6AP": "https://github.com/Matt41321/BloonsArchipelago/releases/download/0.10.2/BloonsArchipelago.dll",
     "btd6MelonLoader": "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.3/MelonLoader.x64.zip",
     "btd6Apworld": "https://github.com/Matt41321/Archipelago/releases/download/v0.8.4/bloonstd6.apworld",
-    "btd6ModHelper": "https://github.com/gurrenm3/BTD-Mod-Helper/releases/download/3.6.14/Btd6ModHelper.dll",
-    "btd6Updater": "https://github.com/gurrenm3/BTD-Mod-Helper/releases/download/3.6.14/UpdaterPlugin.dll",
+    "btd6ModHelper": "https://github.com/gurrenm3/BTD-Mod-Helper/releases/download/3.6.15/Btd6ModHelper.dll",
+    "btd6Updater": "https://github.com/gurrenm3/BTD-Mod-Helper/releases/download/3.6.15/UpdaterPlugin.dll",
     "btd6EGComp": "https://github.com/GrahamKracker/BTD6EpicGamesModCompat/releases/download/1.2.1/BTD6EpicGamesModCompat.dll",
 
     "blueprinceBepInEx": "https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip",
@@ -552,7 +552,7 @@
     "pokemonsnapApworld": "https://github.com/nielrenned/PokemonSnap_Archipelago/releases/download/v0.11.0/pokemon_snap.apworld",
     "pokemonsnapProject64": "https://www.pj64-emu.com/file/setup-project64-3-0-1-5664-2df3434/",
 
-    "pokeparkwiiAP": "https://github.com/Mekurushi/pokeparkrando/releases/download/1.2.5/pokeparkrando-windows-x86_64.zip",
+    "pokeparkwiiAP": "https://github.com/Mekurushi/pokeparkrando/releases/download/1.2.6/pokeparkrando-windows-x86_64.zip",
     "pokeparkwiiApworld": "https://github.com/Mekurushi/Archipelago_Pokepark/releases/download/1.2.10/pokepark.apworld",
     "pokeparkwiiDolphin": "https://dl.dolphin-emu.org/releases/2606/dolphin-2606-x64.7z",
 
