@@ -256,7 +256,7 @@
     "cyberpunk2077TweakXL": "https://github.com/psiberx/cp2077-tweak-xl/releases/download/v1.13.1/TweakXL-1.13.1.zip",
     "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.1/ArchiveXL-1.29.1.zip",
     "cyberpunk2077CET": "https://github.com/maximegmd/CyberEngineTweaks/releases/download/v1.39.2/cet_1_39_2.zip",
-    "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.22.2/Codeware-1.22.2.zip",
+    "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.22.3/Codeware-1.22.3.zip",
     "cyberpunk2077RED4ext": "https://github.com/wopss/RED4ext/releases/download/v1.32.1/red4ext-1.32.1.zip",
 
     "ds2scholarAP": "https://github.com/WildBunnie/DarkSoulsII-Archipelago/releases/download/v0.5.5-hotfix/dinput8_sotfs.dll",
@@ -287,10 +287,10 @@
 
     "hereticAP": "https://github.com/ArchipelagoDoom/APDoom/releases/download/v2.0.0/APDoom-2.0-Windows-x64.zip",
 
-    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.2/DoomEternalArchipelago-v0.8.2-windows-x86_64.zip",
+    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.3/DoomEternalArchipelago-v0.8.3-windows-x86_64.zip",
     "doometernalMeathook": "https://github.com/brongo/m3337ho0o0ok/releases/download/v7.2/XINPUT1_3.dll",
     "doometernalModInjector": "https://gamebanana.com/dl/1765017",
-    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.2/doometernal.apworld",
+    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.3/doometernal.apworld",
     
     "dredgeAP": "https://github.com/quackexclamationmark/Archipelago-Setup-Tool/raw/refs/heads/main/RemoteConfig/Preloaded-DREDGE.zip",
     "dredgeApworld": "https://github.com/alextric234/ArchipelagoDredge/releases/download/dredge_0.6.0/dredge.apworld",
@@ -435,7 +435,7 @@
     "metfusBizHawk": "https://github.com/TASEmulators/BizHawk/releases/download/2.11.1/BizHawk-2.11.1-win-x64.zip",
 
     "mthApworld": "https://github.com/Minapelago/world/releases/download/v1.1.3/mina_the_hollower.apworld",
-    "mthAP": "https://github.com/Minapelago/client/releases/download/v1.3.0/mth-apclient-v1.3.0-windows.zip",
+    "mthAP": "https://github.com/Minapelago/client/releases/download/v1.4.0-beta.1/mth-apclient-v1.4.0-beta.1-windows.zip",
 
     "minecraftApworld": "https://github.com/qixils/NeoForgeAP/releases/download/v2.3.1/minecraft.apworld",
 
@@ -552,7 +552,7 @@
     "pokemonsnapApworld": "https://github.com/nielrenned/PokemonSnap_Archipelago/releases/download/v0.11.0/pokemon_snap.apworld",
     "pokemonsnapProject64": "https://www.pj64-emu.com/file/setup-project64-3-0-1-5664-2df3434/",
 
-    "pokeparkwiiAP": "https://github.com/Mekurushi/pokeparkrando/releases/download/1.2.8/pokeparkrando-windows-x86_64.zip",
+    "pokeparkwiiAP": "https://github.com/Mekurushi/pokeparkrando/releases/download/1.2.9/pokeparkrando-windows-x86_64.zip",
     "pokeparkwiiApworld": "https://github.com/Mekurushi/Archipelago_Pokepark/releases/download/1.2.11/pokepark.apworld",
     "pokeparkwiiDolphin": "https://dl.dolphin-emu.org/releases/2606/dolphin-2606-x64.7z",
 
@@ -585,9 +585,9 @@
     "re7Framework": "https://github.com/praydog/REFramework/releases/download/v1.5.9.1/RE7.zip",
     "re7Apworld": "https://github.com/ElGrenier/RE7_AP_World/releases/download/0.5.0/residentevil7biohazard.apworld",
 
-    "rotndAP": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.0/Riftipelago-2.2.0.zip",
+    "rotndAP": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.1/Riftipelago-2.2.1.zip",
     "rotndBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
-    "rotndApworld": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.0/rotn.apworld",
+    "rotndApworld": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.1/rotn.apworld",
     "rotndMan": "https://github.com/96-LB/RiftOfTheNecroManager/releases/download/v1.1.1/RiftOfTheNecroManager.dll",
 
     "ror2BepInEx": "https://thunderstore.io/package/download/bbepis/BepInExPack/5.4.2122/",
