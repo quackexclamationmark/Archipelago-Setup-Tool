@@ -165,8 +165,8 @@
     "animalwellApworld": "https://github.com/ScipioWright/Archipelago-SW/releases/download/v0.5.6/animal_well.apworld",
 
     "actPathName": "Another Crab's Treasure",
-    "actAP": "https://github.com/Automagic00/ACT-AP-Client-Plugin/releases/download/0.4.4/ACTAP.dll",
-    "actApworld": "https://github.com/Automagic00/ACT-AP-Client-Plugin/releases/download/0.4.4/another_crab.apworld",
+    "actAP": "https://github.com/Automagic00/ACT-AP-Client-Plugin/releases/download/0.6.0/ACTAP.dll",
+    "actApworld": "https://github.com/Automagic00/ACT-AP-Client-Plugin/releases/download/0.6.0/another_crab.apworld",
     "actBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
     
     "balatroAP": "https://github.com/BurndiL/BalatroAP/releases/download/v0.1.9f/BalatroAP.zip",
@@ -234,8 +234,8 @@
     "cloverpitApworld": "https://github.com/Syntheal/CloverPit.Archipelago/releases/download/v1.2.2/cloverpit.apworld",
     "cloverpitBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
 
-    "clustertruckBepInEx": "https://github.com/Nullctipus/ArchipelagoClusterTruck/releases/download/1.3.3/BepInEx.zip",
-    "clustertruckApworld": "https://github.com/Nullctipus/ArchipelagoClusterTruck/releases/download/1.3.3/cluster_truck.apworld",
+    "clustertruckBepInEx": "https://github.com/Nullctipus/ArchipelagoClusterTruck/releases/download/1.3.4/BepInEx.zip",
+    "clustertruckApworld": "https://github.com/Nullctipus/ArchipelagoClusterTruck/releases/download/1.3.4/cluster_truck.apworld",
 
     "contentwarningApworld": "https://github.com/Jakeodude/cw-apworld/releases/download/1.0.1/content_warning.apworld",
     "contentwarningAP": "https://thunderstore.io/package/download/Faust/ContentWarningArchipelago/1.0.6/",
@@ -257,7 +257,7 @@
     "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.1/ArchiveXL-1.29.1.zip",
     "cyberpunk2077CET": "https://github.com/maximegmd/CyberEngineTweaks/releases/download/v1.39.2/cet_1_39_2.zip",
     "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.22.3/Codeware-1.22.3.zip",
-    "cyberpunk2077RED4ext": "https://github.com/wopss/RED4ext/releases/download/v1.32.1/red4ext-1.32.1.zip",
+    "cyberpunk2077RED4ext": "https://github.com/wopss/RED4ext/releases/download/v1.32.2/red4ext-1.32.2.zip",
 
     "ds2scholarAP": "https://github.com/WildBunnie/DarkSoulsII-Archipelago/releases/download/v0.5.5-hotfix/dinput8_sotfs.dll",
     "ds2AP": "https://github.com/WildBunnie/DarkSoulsII-Archipelago/releases/download/v0.5.5-hotfix/dinput8_vanilla.dll",
@@ -571,8 +571,8 @@
     "raftModUtils": "https://www.raftmodding.com/mods/modutils/1.2.5/ModUtils.rmod?ignoreVirusScan=true",
     "raftRML": "https://www.raftmodding.com/launcher/2.8.10/download",
 
-    "refunctAP": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.0.0/archipelago-windows.zip",
-    "refunctApworld": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.0.0/refunct.apworld",
+    "refunctAP": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.1.0/archipelago-windows.zip",
+    "refunctApworld": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.1.0/refunct.apworld",
 
     "repoPathName": "REPO",
     "repoAP": "https://github.com/Automagic00/R.E.P.O.-Archipelago-Client-Mod/releases/download/0.4.5/Automagic-Archipelago_Randomizer_for_REPO.zip",
