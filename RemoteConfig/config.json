@@ -287,10 +287,10 @@
 
     "hereticAP": "https://github.com/ArchipelagoDoom/APDoom/releases/download/v2.0.0/APDoom-2.0-Windows-x64.zip",
 
-    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.3/DoomEternalArchipelago-v0.8.3-windows-x86_64.zip",
+    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.4/DoomEternalArchipelago-v0.8.4-windows-x86_64.zip",
     "doometernalMeathook": "https://github.com/brongo/m3337ho0o0ok/releases/download/v7.2/XINPUT1_3.dll",
     "doometernalModInjector": "https://gamebanana.com/dl/1765017",
-    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.3/doometernal.apworld",
+    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.4/doometernal.apworld",
     
     "dredgeAP": "https://github.com/quackexclamationmark/Archipelago-Setup-Tool/raw/refs/heads/main/RemoteConfig/Preloaded-DREDGE.zip",
     "dredgeApworld": "https://github.com/alextric234/ArchipelagoDredge/releases/download/dredge_0.6.0/dredge.apworld",
@@ -397,9 +397,9 @@
     "kspAP": "https://github.com/nickdavies/KSP1-Archipelago-client/releases/download/v0.9.4/KSPArchipelago.zip",
     "kspApworld": "https://github.com/nickdavies/Archipelago/releases/download/v0.9.2/ksp1.apworld",
 
-    "lethalcompanyAP": "https://thunderstore.io/package/download/APLC/APLC/0.7.13/",
+    "lethalcompanyAP": "https://github.com/T0r1nn/APLC/releases/download/v0.8.0/APLC.zip",
     "lethalcompanyBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
-    "lethalcompanyApworld": "https://github.com/T0r1nn/APLC/releases/download/v0.7.13/lethal_company.apworld",
+    "lethalcompanyApworld": "https://github.com/T0r1nn/APLC/releases/download/v0.8.0/lethal_company.apworld",
     "lethalcompanyLethalAPI": "https://thunderstore.io/package/download/LethalAPI/LethalAPI_Terminal/1.0.1/",
     "lethalcompanyAPScrap": "https://thunderstore.io/package/download/Caigan/Archipelago_Scrap/4.1.0/",
     "lethalcompanyLevelLoader": "https://thunderstore.io/package/download/IAmBatby/LethalLevelLoader/1.7.13/",
