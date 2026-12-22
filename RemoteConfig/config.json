@@ -162,7 +162,7 @@
     "ashorthikeAP": "https://github.com/BrandenEK/AShortHike.Randomizer/releases/download/1.5.1/Randomizer.zip",
     "ashorthikeModdingAPI": "https://github.com/BrandenEK/AShortHike.ModdingAPI/releases/download/1.0.1/ModdingAPI.zip",
 
-    "animalwellApworld": "https://github.com/ScipioWright/Archipelago-SW/releases/download/v0.5.6/animal_well.apworld",
+    "animalwellApworld": "https://github.com/ScipioWright/Archipelago-SW/releases/download/v0.5.7/animal_well.apworld",
 
     "actPathName": "Another Crab's Treasure",
     "actAP": "https://github.com/Automagic00/ACT-AP-Client-Plugin/releases/download/0.6.0/ACTAP.dll",
@@ -436,7 +436,7 @@
     "metalhellAP": "https://github.com/DanielSchaack/Metal-Hellsinger-AP-Mod/releases/download/1.1.4/MetalHellsingerApMod.zip",
     "metalhellBepInEx": "https://builds.bepinex.dev/projects/bepinex_be/785/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.785%2B6abdba4.zip",
 
-    "metfusApworld": "https://github.com/StalledStorm/ArchipelagoMine/releases/download/v1.23.2/metroidfusion.apworld",
+    "metfusApworld": "https://github.com/StalledStorm/ArchipelagoMine/releases/download/v1.23.3/metroidfusion.apworld",
     "metfusBizHawk": "https://github.com/TASEmulators/BizHawk/releases/download/2.11.1/BizHawk-2.11.1-win-x64.zip",
 
     "mthApworld": "https://github.com/Minapelago/world/releases/download/v1.1.3/mina_the_hollower.apworld",
@@ -491,7 +491,7 @@
 
     "outerwildsAP": "https://github.com/IxrecsRandomizers/OuterWildsArchipelagoRandomizer/releases/download/v1.4.3/Ixrec.ArchipelagoRandomizer.zip",
     "outerwildsApworld": "https://github.com/IxrecsRandomizers/OuterWildsArchipelagoRandomizer/releases/download/v1.4.3/outer_wilds.apworld",
-    "outerwildsOWML": "https://github.com/ow-mods/owml/releases/download/2.16.3/OWML.zip",
+    "outerwildsOWML": "https://github.com/ow-mods/owml/releases/download/2.16.4/OWML.zip",
     "outerwildsCustomShipLog": "https://github.com/dgarroDC/CustomShipLogModes/releases/download/1.2.1/dgarro.CustomShipLogModes.zip",
     "outerwildsEnableMeditation": "https://github.com/xen-42/outer-wilds-meditation/releases/download/1.0.0/xen.EnableMeditation.zip",
 
@@ -576,8 +576,8 @@
     "raftModUtils": "https://www.raftmodding.com/mods/modutils/1.2.5/ModUtils.rmod?ignoreVirusScan=true",
     "raftRML": "https://www.raftmodding.com/launcher/2.8.10/download",
 
-    "refunctAP": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.1.0/archipelago-windows.zip",
-    "refunctApworld": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.1.0/refunct.apworld",
+    "refunctAP": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.2.0/archipelago-windows.zip",
+    "refunctApworld": "https://github.com/spinerak/refunct-tas-archipelago/releases/download/v2.2.0/refunct.apworld",
 
     "repoPathName": "REPO",
     "repoAP": "https://github.com/Automagic00/R.E.P.O.-Archipelago-Client-Mod/releases/download/0.4.5/Automagic-Archipelago_Randomizer_for_REPO.zip",
@@ -590,9 +590,9 @@
     "re7Framework": "https://github.com/praydog/REFramework/releases/download/v1.5.9.1/RE7.zip",
     "re7Apworld": "https://github.com/ElGrenier/RE7_AP_World/releases/download/0.5.0/residentevil7biohazard.apworld",
 
-    "rotndAP": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.1/Riftipelago-2.2.1.zip",
+    "rotndAP": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.2/Riftipelago-2.2.2.zip",
     "rotndBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
-    "rotndApworld": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.1/rotn.apworld",
+    "rotndApworld": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.2/rotn.apworld",
     "rotndMan": "https://github.com/96-LB/RiftOfTheNecroManager/releases/download/v1.1.1/RiftOfTheNecroManager.dll",
 
     "ror2BepInEx": "https://thunderstore.io/package/download/bbepis/BepInExPack/5.4.2122/",
