@@ -206,3 +206,7 @@ _All credits can be found inside a .txt file at the end of a setup inside the ga
 My friends *AquaBolt, Unlucky_Lynx, RealMim, TheInfectedDuckii, Mikkel, Joats* for testing some of my setups!
 
 Every other people who are kindly testing, reporting bugs, suggesting etc...
+
+## License (MIT)
+
+https://github.com/quackexclamationmark/Archipelago-Setup-Tool?tab=MIT-1-ov-file
