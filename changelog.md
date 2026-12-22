@@ -1,3 +1,33 @@
+## `Dec 22, 2026, 16:20 GMT+1`
+# v2.3.2
+
+### DOWNLOAD THE INSTALLER, NOT THE .ZIP FILE!
+
+# ADDED / NEW
+
+- Added TFT Infos tab's guide.
+- Fixed a few Infos tab's guide.
+- Slight rework of Rift of the NecroDancer.
+- Reworked and fixed Lethal Company's setup.
+- Reworked and fixed Sonic Adventure DX's setup.
+- Reworked Hollow Knight's setup.
+- Reworked and added Multiverse mod support for Faster Than Light's setup.
+
+---
+
+Thank you to everyone who has been suggesting games and testing!!
+
+If your Archipelago for the APWorlds can't be found, join the server and report it to me it will be fixed in no time! Same for game folders!
+
+Uses a working Remote Config to remotely change the downloaded URLs and the latest version!
+
+Also, here is the fork for test releases, I will say it on the tool's server when I release a new test version and ask for people to test :)
+https://github.com/quackexclamationTesting/Setup-Tool-Test-Releases
+
+Feel free to report any bug, suggest or anything basically to me on the [Discord server](https://discord.gg/hxsNCmFpcH).
+
+---
+
 ## `Nov 3, 2026, 23:05 GMT+1`
 # v2.3.1
 
