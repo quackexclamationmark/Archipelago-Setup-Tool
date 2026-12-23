@@ -15,6 +15,7 @@ public class RotNDManualDL : MonoBehaviour
     public FileDownloader.FileData apworld;
     public FileDownloader.FileData apMod;
     public FileDownloader.FileData bepInEx;
+    public FileDownloader.FileData rotndMan;
 
     [Header("GAME FOLDER NAMES")]
     public string steamGameFolderName = "RiftOfTheNecroDancerOSTVolume1";
@@ -23,6 +24,7 @@ public class RotNDManualDL : MonoBehaviour
     public Toggle installAPWorldToggle;
     public Toggle installAPModToggle;
     public Toggle installBepInExToggle;
+    public Toggle installManagerToggle;
 
     [Header("LAUNCH OPTIONS")]
     public Toggle secondLaunchToggle;
@@ -42,6 +44,9 @@ public class RotNDManualDL : MonoBehaviour
     public TextMeshProUGUI infoText;
     public Button infoOkButton;
 
+    private const string ManagerFileName = "RiftOfTheNecroManager.dll";
+    private const string APModFolderPrefKey = "APModFolderName";
+
     private string rotNDPath;
     private string pendingAction;
     private bool pendingFullCleanConfirmation = false;
@@ -55,6 +60,7 @@ public class RotNDManualDL : MonoBehaviour
         public string rotndAP;
         public string rotndApworld;
         public string rotndBepInEx;
+        public string rotndMan;
         public string[] steamSearchPaths;
         public string[] apSearchPaths;
     }
@@ -100,6 +106,7 @@ public class RotNDManualDL : MonoBehaviour
         apMod.url = remoteConfig.rotndAP;
         apworld.url = remoteConfig.rotndApworld;
         bepInEx.url = remoteConfig.rotndBepInEx;
+        rotndMan.url = remoteConfig.rotndMan;
     }
 
     public void RunSetup()
@@ -156,7 +163,8 @@ public class RotNDManualDL : MonoBehaviour
         bool apworld = installAPWorldToggle == null || installAPWorldToggle.isOn;
         bool bep = installBepInExToggle != null && installBepInExToggle.isOn;
         bool apmod = installAPModToggle != null && installAPModToggle.isOn;
-        bool needsGamePath = apmod || bep;
+        bool man = installManagerToggle != null && installManagerToggle.isOn;
+        bool needsGamePath = apmod || bep || man;
 
         if (needsGamePath && (string.IsNullOrEmpty(rotNDPath) || !Directory.Exists(rotNDPath)))
         {
@@ -167,7 +175,8 @@ public class RotNDManualDL : MonoBehaviour
         int count =
             (apworld ? 1 : 0) +
             (bep ? 1 : 0) +
-            (apmod ? 1 : 0);
+            (apmod ? 1 : 0) +
+            (man ? 1 : 0);
 
         if (apworld && count == 1)
         {
@@ -184,6 +193,12 @@ public class RotNDManualDL : MonoBehaviour
         if (apmod && count == 1)
         {
             StartCoroutine(APModOnlyFlow());
+            return;
+        }
+
+        if (man && count == 1)
+        {
+            StartCoroutine(ManagerOnlyFlow());
             return;
         }
 
@@ -241,7 +256,8 @@ public class RotNDManualDL : MonoBehaviour
 
             ShowInfo("Removing AP mods...");
 
-            SafeDeleteDirectory(Path.Combine(pluginsPath, "RiftArchipelago"));
+            SafeDeleteDirectory(Path.Combine(pluginsPath, GetAPModFolderName()));
+            SafeDeleteFile(Path.Combine(pluginsPath, ManagerFileName));
             DeleteOldVersionFiles();
 
             ShowInfo("AP mods removed successfully!");
@@ -266,7 +282,8 @@ public class RotNDManualDL : MonoBehaviour
         ShowInfo("Removing mods...");
 
         string pluginsPath2 = Path.Combine(bepinexPath, "plugins");
-        SafeDeleteDirectory(Path.Combine(pluginsPath2, "RiftArchipelago"));
+        SafeDeleteDirectory(Path.Combine(pluginsPath2, GetAPModFolderName()));
+        SafeDeleteFile(Path.Combine(pluginsPath2, ManagerFileName));
         DeleteOldVersionFiles();
 
         hasOtherMods = HasOtherMods(pluginsPath2);
@@ -303,6 +320,52 @@ public class RotNDManualDL : MonoBehaviour
         }
     }
 
+    string FindAPModSourceFolder(string root)
+    {
+        if (!Directory.Exists(root))
+            return "";
+
+        // Take the subfolder of the zip (first folder at the root of the extracted files)
+        foreach (string dir in Directory.GetDirectories(root))
+        {
+            if (Path.GetFileName(dir) == "__MACOSX")
+                continue;
+
+            return dir;
+        }
+
+        return "";
+    }
+
+    string ListTopLevel(string root)
+    {
+        if (!Directory.Exists(root))
+            return "(extraction folder missing - download/extract failed)";
+
+        string result = "";
+        foreach (string d in Directory.GetDirectories(root))
+            result += "[dir] " + Path.GetFileName(d) + "\n";
+        foreach (string f in Directory.GetFiles(root))
+            result += Path.GetFileName(f) + "\n";
+        return string.IsNullOrEmpty(result) ? "(empty)" : result;
+    }
+
+    string ListDirectoryTree(string root)
+    {
+        if (!Directory.Exists(root))
+            return "(missing)";
+
+        string result = "";
+        foreach (string e in Directory.GetFileSystemEntries(root, "*", SearchOption.AllDirectories))
+            result += e.Substring(root.Length) + "\n";
+        return result;
+    }
+
+    string GetAPModFolderName()
+    {
+        return PlayerPrefs.GetString(APModFolderPrefKey, "RiftArchipelago");
+    }
+
     bool HasOtherMods(string pluginsPath)
     {
         if (!Directory.Exists(pluginsPath))
@@ -319,6 +382,10 @@ public class RotNDManualDL : MonoBehaviour
             if (name.StartsWith("RotND Archipelago Version") && name.EndsWith(".txt"))
                 continue;
 
+            // Whitelist our manager dll
+            if (name == ManagerFileName)
+                continue;
+
             return true;
         }
 
@@ -327,7 +394,7 @@ public class RotNDManualDL : MonoBehaviour
             string dirName = Path.GetFileName(dir);
 
             // Whitelist our plugin directory
-            if (dirName == "RiftArchipelago")
+            if (dirName == GetAPModFolderName())
                 continue;
 
             return true;
@@ -354,6 +421,12 @@ public class RotNDManualDL : MonoBehaviour
         {
             ShowInfo("Installing AP Mod...");
             yield return InstallAPMod();
+        }
+
+        if (installManagerToggle != null && installManagerToggle.isOn)
+        {
+            ShowInfo("Installing RotND Manager...");
+            yield return InstallManager();
         }
 
         CreateVersionFile(apMod.url, bepInEx.url, apworld.url);
@@ -465,12 +538,12 @@ public class RotNDManualDL : MonoBehaviour
             if (File.Exists(localPath))
             {
                 File.Delete(localPath);
-                UnityEngine.Debug.Log("Cleaned up temporary APWorld file: " + localPath);
+                UnityEngine.Debug.Log("Cleaned up temporary file: " + localPath);
             }
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogWarning("Could not delete temporary APWorld file: " + e.Message);
+            UnityEngine.Debug.LogWarning("Could not delete temporary file: " + e.Message);
         }
     }
 
@@ -527,23 +600,31 @@ public class RotNDManualDL : MonoBehaviour
         UnityEngine.Debug.Log("[InstallAPMod] Starting AP Mod download and extract...");
         yield return downloader.DownloadAndExtract(apMod, Application.persistentDataPath, extractPath);
 
-        // Copy RiftArchipelago folder from BepInEx\plugins to the game's BepInEx\plugins
-        string sourcePath = Path.Combine(extractPath, "BepInEx", "plugins", "RiftArchipelago");
-        string destPath = Path.Combine(pluginsPath, "RiftArchipelago");
+        // Take the subfolder of the zip (no hardcoded name)
+        string sourcePath = FindAPModSourceFolder(extractPath);
 
-        if (Directory.Exists(sourcePath))
+        if (string.IsNullOrEmpty(sourcePath))
         {
-            UnityEngine.Debug.Log("[InstallAPMod] Copying RiftArchipelago folder...");
-            CopyDirectory(sourcePath, destPath);
-            UnityEngine.Debug.Log("[InstallAPMod] RiftArchipelago folder copied successfully!");
-        }
-        else
-        {
-            UnityEngine.Debug.LogError("[InstallAPMod] ERROR: RiftArchipelago folder not found in extracted files!");
-            ShowInfo("ERROR: RiftArchipelago folder not found in download!");
+            UnityEngine.Debug.LogError("[InstallAPMod] ERROR: no mod folder found in extracted files. Content:\n" + ListDirectoryTree(extractPath));
+            ShowInfo("ERROR: AP mod folder not found in download!\nZip content:\n" + ListTopLevel(extractPath));
             SafeDeleteDirectory(extractPath);
             yield break;
         }
+
+        string modFolderName = Path.GetFileName(sourcePath);
+        string destPath = Path.Combine(pluginsPath, modFolderName);
+
+        UnityEngine.Debug.Log("[InstallAPMod] Source folder: " + sourcePath);
+
+        // Remove the previously installed AP mod folder (name may have changed between versions)
+        SafeDeleteDirectory(Path.Combine(pluginsPath, GetAPModFolderName()));
+        SafeDeleteDirectory(destPath);
+
+        UnityEngine.Debug.Log("[InstallAPMod] Copying " + modFolderName + " folder...");
+        CopyDirectory(sourcePath, destPath);
+        PlayerPrefs.SetString(APModFolderPrefKey, modFolderName);
+        PlayerPrefs.Save();
+        UnityEngine.Debug.Log("[InstallAPMod] " + modFolderName + " folder copied successfully!");
 
         SafeDeleteDirectory(extractPath);
         ShowInfo("AP Mod installed successfully!");
@@ -562,6 +643,52 @@ public class RotNDManualDL : MonoBehaviour
         CopyDirectory(extractPath, rotNDPath);
 
         SafeDeleteDirectory(extractPath);
+    }
+
+    IEnumerator InstallManager()
+    {
+        while (!configLoaded)
+            yield return null;
+
+        if (string.IsNullOrEmpty(rotndMan.url))
+        {
+            UnityEngine.Debug.LogError("[InstallManager] rotndMan.url is empty!");
+            ShowInfo("ERROR: Manager URL is empty!");
+            yield break;
+        }
+
+        string pluginsPath = Path.Combine(rotNDPath, "BepInEx", "plugins");
+        Directory.CreateDirectory(pluginsPath);
+
+        string localPath = Path.Combine(Application.persistentDataPath, ManagerFileName);
+        DeleteTempFile(localPath);
+
+        UnityEngine.Debug.Log("[InstallManager] Downloading from: " + rotndMan.url);
+        yield return DownloadFile(rotndMan.url, localPath);
+
+        if (!File.Exists(localPath) || new FileInfo(localPath).Length == 0)
+        {
+            UnityEngine.Debug.LogError("[InstallManager] Download failed: " + localPath);
+            ShowInfo("ERROR: Manager download failed!");
+            DeleteTempFile(localPath);
+            yield break;
+        }
+
+        string target = Path.Combine(pluginsPath, ManagerFileName);
+
+        try
+        {
+            File.Copy(localPath, target, true);
+            UnityEngine.Debug.Log("[InstallManager] Manager copied to: " + target);
+            ShowInfo("RotND Manager installed successfully!");
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("[InstallManager] Failed to copy Manager: " + e.Message);
+            ShowInfo("ERROR: Failed to install Manager\n" + e.Message);
+        }
+
+        DeleteTempFile(localPath);
     }
 
     IEnumerator BepInExOnlyFlow()
@@ -598,6 +725,20 @@ public class RotNDManualDL : MonoBehaviour
             LaunchGame();
 
         ShowInfo("Installation complete!");
+    }
+
+    IEnumerator ManagerOnlyFlow()
+    {
+        rotNDPath = GetRotNDPath();
+
+        if (string.IsNullOrEmpty(rotNDPath))
+            yield break;
+
+        ShowInfo("Installing RotND Manager...");
+        yield return InstallManager();
+
+        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
+            LaunchGame();
     }
 
     void SafeDeleteFile(string path)
@@ -744,6 +885,9 @@ public class RotNDManualDL : MonoBehaviour
             content += "=== BEPINEX ===\n";
             content += "Downloaded from: " + bepinexUrl + "\n";
             content += "Version: " + bepinexVersion + "\n";
+            content += "\n";
+            content += "=== ROTND MANAGER ===\n";
+            content += "Downloaded from: " + (rotndMan != null ? rotndMan.url : "") + "\n";
             content += "\n";
             content += "Downloaded at: " + System.DateTime.Now + "\n";
 

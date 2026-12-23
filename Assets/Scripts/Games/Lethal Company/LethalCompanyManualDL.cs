@@ -24,6 +24,10 @@ public class LethalCompanyManualDL : MonoBehaviour
     public FileDownloader.FileData monoDetourBep5;
     public FileDownloader.FileData monoDetour;
     public FileDownloader.FileData mmhook;
+    public FileDownloader.FileData detourContext;
+    public FileDownloader.FileData pathfindingLib;
+    public FileDownloader.FileData monkey;
+    public FileDownloader.FileData dawnLib;
 
     [Header("GAME FOLDER NAMES")]
     public string steamGameFolderName = "Lethal Company";
@@ -32,15 +36,7 @@ public class LethalCompanyManualDL : MonoBehaviour
     public Toggle installAPWorldToggle;
     public Toggle installAPModToggle;
     public Toggle installBepInExToggle;
-    public Toggle installLethalAPIToggle;
-    public Toggle installAPScrapToggle;
-    public Toggle installLevelLoaderToggle;
-    public Toggle installLethalLibToggle;
-    public Toggle installFixSerializeToggle;
-    public Toggle installModDataToggle;
-    public Toggle installHookToggle;
-    public Toggle installMonoDetourBep5Toggle;
-    public Toggle installMonoDetourToggle;
+    public Toggle installDependenciesToggle;
 
     [Header("LAUNCH OPTIONS")]
     public Toggle secondLaunchToggle;
@@ -84,6 +80,10 @@ public class LethalCompanyManualDL : MonoBehaviour
         public string lethalcompanyMonoDetourBep5;
         public string lethalcompanyMonoDetour;
         public string lethalcompanyMMHook;
+        public string lethalcompanyDetourContext;
+        public string lethalcompanyPath;
+        public string lethalcompanyMonkey;
+        public string lethalcompanyDawnLib;
         public string[] steamSearchPaths;
         public string[] apSearchPaths;
     }
@@ -148,6 +148,10 @@ public class LethalCompanyManualDL : MonoBehaviour
         monoDetourBep5.url = remoteConfig.lethalcompanyMonoDetourBep5;
         monoDetour.url = remoteConfig.lethalcompanyMonoDetour;
         mmhook.url = remoteConfig.lethalcompanyMMHook;
+        detourContext.url = remoteConfig.lethalcompanyDetourContext;
+        pathfindingLib.url = remoteConfig.lethalcompanyPath;
+        monkey.url = remoteConfig.lethalcompanyMonkey;
+        dawnLib.url = remoteConfig.lethalcompanyDawnLib;
     }
 
     public void RunSetup()
@@ -207,18 +211,9 @@ public class LethalCompanyManualDL : MonoBehaviour
         bool apworldT = installAPWorldToggle == null || installAPWorldToggle.isOn;
         bool bepT = installBepInExToggle != null && installBepInExToggle.isOn;
         bool apmodT = installAPModToggle == null || installAPModToggle.isOn;
-        bool lethalApiT = installLethalAPIToggle == null || installLethalAPIToggle.isOn;
-        bool apScrapT = installAPScrapToggle == null || installAPScrapToggle.isOn;
-        bool levelLoaderT = installLevelLoaderToggle == null || installLevelLoaderToggle.isOn;
-        bool lethalLibT = installLethalLibToggle == null || installLethalLibToggle.isOn;
-        bool fixSerializeT = installFixSerializeToggle == null || installFixSerializeToggle.isOn;
-        bool modDataT = installModDataToggle == null || installModDataToggle.isOn;
-        bool hookT = installHookToggle == null || installHookToggle.isOn;
-        bool monoDetourBep5T = installMonoDetourBep5Toggle == null || installMonoDetourBep5Toggle.isOn;
-        bool monoDetourT = installMonoDetourToggle == null || installMonoDetourToggle.isOn;
+        bool depsT = installDependenciesToggle == null || installDependenciesToggle.isOn;
 
-        bool needsGamePath = bepT || apmodT || lethalApiT || apScrapT || levelLoaderT ||
-            lethalLibT || fixSerializeT || modDataT || hookT || monoDetourBep5T || monoDetourT;
+        bool needsGamePath = bepT || apmodT || depsT;
 
         if (needsGamePath && (string.IsNullOrEmpty(lethalCompanyPath) || !Directory.Exists(lethalCompanyPath)))
         {
@@ -230,28 +225,12 @@ public class LethalCompanyManualDL : MonoBehaviour
             (apworldT ? 1 : 0) +
             (bepT ? 1 : 0) +
             (apmodT ? 1 : 0) +
-            (lethalApiT ? 1 : 0) +
-            (apScrapT ? 1 : 0) +
-            (levelLoaderT ? 1 : 0) +
-            (lethalLibT ? 1 : 0) +
-            (fixSerializeT ? 1 : 0) +
-            (modDataT ? 1 : 0) +
-            (hookT ? 1 : 0) +
-            (monoDetourBep5T ? 1 : 0) +
-            (monoDetourT ? 1 : 0);
+            (depsT ? 1 : 0);
 
         if (apworldT && count == 1) { StartCoroutine(APWorldOnlyFlow()); return; }
         if (bepT && count == 1) { StartCoroutine(BepInExOnlyFlow()); return; }
         if (apmodT && count == 1) { StartCoroutine(APModOnlyFlow()); return; }
-        if (lethalApiT && count == 1) { StartCoroutine(LethalAPIOnlyFlow()); return; }
-        if (apScrapT && count == 1) { StartCoroutine(APScrapOnlyFlow()); return; }
-        if (levelLoaderT && count == 1) { StartCoroutine(LevelLoaderOnlyFlow()); return; }
-        if (lethalLibT && count == 1) { StartCoroutine(LethalLibOnlyFlow()); return; }
-        if (fixSerializeT && count == 1) { StartCoroutine(FixSerializeOnlyFlow()); return; }
-        if (modDataT && count == 1) { StartCoroutine(ModDataOnlyFlow()); return; }
-        if (hookT && count == 1) { StartCoroutine(HookOnlyFlow()); return; }
-        if (monoDetourBep5T && count == 1) { StartCoroutine(MonoDetourBep5OnlyFlow()); return; }
-        if (monoDetourT && count == 1) { StartCoroutine(MonoDetourOnlyFlow()); return; }
+        if (depsT && count == 1) { StartCoroutine(SingleFlow("Dependencies", InstallDependencies())); return; }
 
         if (count == 0)
         {
@@ -372,7 +351,7 @@ public class LethalCompanyManualDL : MonoBehaviour
             foreach (string dir in dirs)
             {
                 string dirName = Path.GetFileName(dir);
-                if (dirName != "MMHOOK")
+                if (dirName != "MMHOOK" && dirName != "PathfindingLib")
                     return true;
             }
 
@@ -404,59 +383,8 @@ public class LethalCompanyManualDL : MonoBehaviour
             yield return InstallAPMod();
         }
 
-        if (installLethalAPIToggle == null || installLethalAPIToggle.isOn)
-        {
-            ShowInfo("Installing LethalAPI...");
-            yield return InstallLethalAPI();
-        }
-
-        if (installAPScrapToggle == null || installAPScrapToggle.isOn)
-        {
-            ShowInfo("Installing AP Scrap...");
-            yield return InstallAPScrap();
-        }
-
-        if (installLevelLoaderToggle == null || installLevelLoaderToggle.isOn)
-        {
-            ShowInfo("Installing Level Loader...");
-            yield return InstallLevelLoader();
-        }
-
-        if (installLethalLibToggle == null || installLethalLibToggle.isOn)
-        {
-            ShowInfo("Installing LethalLib...");
-            yield return InstallLethalLib();
-        }
-
-        if (installFixSerializeToggle == null || installFixSerializeToggle.isOn)
-        {
-            ShowInfo("Installing Fix Serialize...");
-            yield return InstallFixSerialize();
-        }
-
-        if (installModDataToggle == null || installModDataToggle.isOn)
-        {
-            ShowInfo("Installing Mod Data...");
-            yield return InstallModData();
-        }
-
-        if (installHookToggle == null || installHookToggle.isOn)
-        {
-            ShowInfo("Installing Hook...");
-            yield return InstallHook();
-        }
-
-        if (installMonoDetourBep5Toggle == null || installMonoDetourBep5Toggle.isOn)
-        {
-            ShowInfo("Installing MonoDetour BepInEx 5...");
-            yield return InstallMonoDetourBep5();
-        }
-
-        if (installMonoDetourToggle == null || installMonoDetourToggle.isOn)
-        {
-            ShowInfo("Installing MonoDetour...");
-            yield return InstallMonoDetour();
-        }
+        if (installDependenciesToggle == null || installDependenciesToggle.isOn)
+            yield return InstallDependencies();
 
         CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
 
@@ -543,184 +471,67 @@ public class LethalCompanyManualDL : MonoBehaviour
         yield break;
     }
 
-    IEnumerator LethalAPIOnlyFlow()
+    IEnumerator SingleFlow(string label, IEnumerator install)
+    {
+        ShowInfo("Installing " + label + "...");
+        yield return install;
+
+        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
+
+        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
+        {
+            ShowInfo("Launching Lethal Company...");
+            LaunchLC();
+        }
+        else
+        {
+            ShowInfo("Installation complete!");
+        }
+    }
+
+    IEnumerator InstallDependencies()
     {
         ShowInfo("Installing LethalAPI...");
         yield return InstallLethalAPI();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator APScrapOnlyFlow()
-    {
         ShowInfo("Installing AP Scrap...");
         yield return InstallAPScrap();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator LevelLoaderOnlyFlow()
-    {
         ShowInfo("Installing Level Loader...");
         yield return InstallLevelLoader();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator LethalLibOnlyFlow()
-    {
         ShowInfo("Installing LethalLib...");
         yield return InstallLethalLib();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator FixSerializeOnlyFlow()
-    {
         ShowInfo("Installing Fix Serialize...");
         yield return InstallFixSerialize();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator ModDataOnlyFlow()
-    {
         ShowInfo("Installing Mod Data...");
         yield return InstallModData();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator HookOnlyFlow()
-    {
         ShowInfo("Installing Hook...");
         yield return InstallHook();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator MonoDetourBep5OnlyFlow()
-    {
         ShowInfo("Installing MonoDetour BepInEx 5...");
         yield return InstallMonoDetourBep5();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
-
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
-
-        yield break;
-    }
-
-    IEnumerator MonoDetourOnlyFlow()
-    {
         ShowInfo("Installing MonoDetour...");
         yield return InstallMonoDetour();
 
-        CreateVersionFile(apMod.url, bepInEx.url, apworld.url, lethalAPI.url, apScrap.url, levelLoader.url, lethalLib.url, fixSerialize.url, modData.url, hook.url, monoDetourBep5.url, monoDetour.url);
+        ShowInfo("Installing MMHook...");
+        yield return InstallMMHook();
 
-        if (secondLaunchToggle == null || secondLaunchToggle.isOn)
-        {
-            ShowInfo("Launching Lethal Company...");
-            LaunchLC();
-        }
-        else
-        {
-            ShowInfo("Installation complete!");
-        }
+        ShowInfo("Installing DetourContext...");
+        yield return InstallDetourContext();
 
-        yield break;
+        ShowInfo("Installing PathfindingLib...");
+        yield return InstallPathfindingLib();
+
+        ShowInfo("Installing Monkey...");
+        yield return InstallMonkey();
+
+        ShowInfo("Installing DawnLib...");
+        yield return InstallDawnLib();
     }
 
     IEnumerator InstallAPWorld()
@@ -977,33 +788,76 @@ public class LethalCompanyManualDL : MonoBehaviour
         SafeDeleteDirectory(extractPath);
     }
 
+    // =========================================================
+    // ZIP COPIES PAR DOSSIER
+    // =========================================================
+
     IEnumerator InstallHook()
+    {
+        yield return InstallZipFolders(hook, "HookTemp", BepInExDir(), "BepInEx/core", "BepInEx/patchers");
+    }
+
+    IEnumerator InstallMMHook()
+    {
+        yield return InstallZipFolders(mmhook, "MMHookTemp", BepInExDir(), "config", "patchers");
+    }
+
+    IEnumerator InstallDetourContext()
+    {
+        yield return InstallZipFolders(detourContext, "DetourContextTemp", BepInExDir(), "patchers");
+    }
+
+    IEnumerator InstallPathfindingLib()
+    {
+        // "" = tout le contenu du zip
+        string target = Path.Combine(BepInExDir(), "plugins", "PathfindingLib");
+        yield return InstallZipFolders(pathfindingLib, "PathfindingLibTemp", target, "");
+    }
+
+    IEnumerator InstallMonkey()
+    {
+        yield return InstallZipFolders(monkey, "MonkeyTemp", BepInExDir(), "BepInEx/patchers");
+    }
+
+    IEnumerator InstallDawnLib()
+    {
+        yield return InstallZipFolders(dawnLib, "DawnLibTemp", BepInExDir(), "BepInEx/plugins");
+    }
+
+    string BepInExDir()
+    {
+        return Path.Combine(lethalCompanyPath, "BepInEx");
+    }
+
+    // Copie chaque dossier du zip dans targetDir, en gardant son nom
+    IEnumerator InstallZipFolders(FileDownloader.FileData data, string tempName, string targetDir, params string[] folders)
     {
         while (!configLoaded)
             yield return null;
 
-        string extractPath = Path.Combine(Application.persistentDataPath, "HookTemp");
-        yield return downloader.DownloadAndExtract(hook, Application.persistentDataPath, extractPath);
-
-        string patchersPath = Path.Combine(lethalCompanyPath, "BepInEx", "patchers");
-        Directory.CreateDirectory(patchersPath);
-
-        string hookGenSourcePath = Path.Combine(extractPath, "patchers", "BepInEx.MonoMod.HookGenPatcher");
-
-        if (Directory.Exists(hookGenSourcePath))
+        if (string.IsNullOrEmpty(data.url))
         {
-            CopyFileIfExists(hookGenSourcePath, "BepInEx.MonoMod.HookGenPatcher.dll", patchersPath);
-            CopyFileIfExists(hookGenSourcePath, "MonoMod.dll", patchersPath);
-            CopyFileIfExists(hookGenSourcePath, "MonoMod.RuntimeDetour.HookGen.dll", patchersPath);
-        }
-        else
-        {
-            UnityEngine.Debug.LogWarning("HookGenPatcher source folder not found: " + hookGenSourcePath);
+            UnityEngine.Debug.LogWarning("URL missing for " + tempName);
+            yield break;
         }
 
-        string configPath = Path.Combine(lethalCompanyPath, "BepInEx", "config");
-        Directory.CreateDirectory(configPath);
-        CopyFileIfExists(Path.Combine(extractPath, "config"), "HookGenPatcher.cfg", configPath);
+        string extractPath = Path.Combine(Application.persistentDataPath, tempName);
+        SafeDeleteDirectory(extractPath);
+
+        // Nom de fichier toujours valide, même si l'Inspector ou l'URL finit par "/"
+        data.fileName = tempName + ".zip";
+
+        yield return downloader.DownloadAndExtract(data, Application.persistentDataPath, extractPath);
+
+        foreach (string folder in folders)
+        {
+            string source = Path.Combine(extractPath, folder);
+
+            if (Directory.Exists(source))
+                CopyDirectory(source, Path.Combine(targetDir, Path.GetFileName(folder)));
+            else
+                UnityEngine.Debug.LogWarning("Folder not found in zip: " + source);
+        }
 
         SafeDeleteDirectory(extractPath);
     }
@@ -1401,6 +1255,10 @@ public class LethalCompanyManualDL : MonoBehaviour
             content += "=== MONO DETOUR ===\n";
             content += "Downloaded from: " + monoDetourUrl + "\n";
             content += "Version: " + monoDetourVersion + "\n";
+            content += "\n";
+            content += "=== OTHER LIBS ===\n";
+            foreach (string url in new[] { mmhook.url, detourContext.url, pathfindingLib.url, monkey.url, dawnLib.url })
+                content += "Downloaded from: " + url + "\nVersion: " + ExtractVersionFromUrl(url, "") + "\n";
             content += "\n";
             content += "Downloaded at: " + System.DateTime.Now + "\n";
 

@@ -13,7 +13,8 @@ public class TFTManualDL : MonoBehaviour
 
     [Header("DEFAULT FILE NAMES")]
     public string defaultApworldFileName = "tft_archipelago.apworld";
-    public string defaultInstallerFileName = "TFT-Archipelago-Setup-0.5.5.exe";
+
+    private const string InstallerFileName = "TFT-Archipelago-Setup.exe";
 
     [Header("FEATURE TOGGLES")]
     public Toggle installApworldToggle;
@@ -217,12 +218,9 @@ public class TFTManualDL : MonoBehaviour
     {
         lastInstallerSuccess = false;
 
-        UnityEngine.Debug.Log("Config loaded. TFT AP URL: " + tftAP.url);
-
         if (string.IsNullOrEmpty(tftAP.url))
         {
             ShowInfo("ERROR: TFT AP URL is empty!");
-            UnityEngine.Debug.LogError("TFT AP URL not set!");
             yield break;
         }
 
@@ -231,42 +229,22 @@ public class TFTManualDL : MonoBehaviour
         if (string.IsNullOrEmpty(downloadsPath) || !Directory.Exists(downloadsPath))
         {
             ShowInfo("Downloads folder not found.");
-            UnityEngine.Debug.LogError("Downloads folder not found: " + downloadsPath);
             yield break;
         }
 
-        string fileName = ResolveFileName(tftAP, defaultInstallerFileName);
-        string installerPath = Path.Combine(downloadsPath, fileName);
+        string installerPath = GetInstallerPath();
 
-        // Remove a previous copy so the download can overwrite it
-        if (File.Exists(installerPath))
-        {
-            try
-            {
-                File.SetAttributes(installerPath, FileAttributes.Normal);
-                File.Delete(installerPath);
-                UnityEngine.Debug.Log("Deleted old installer: " + installerPath);
-            }
-            catch (System.Exception e)
-            {
-                UnityEngine.Debug.LogWarning("Could not delete old installer: " + e.Message);
-            }
-        }
+        // Supprime l'ancienne copie pour pouvoir écraser
+        DeleteInstaller(installerPath);
 
         ShowInfo("Downloading TFT Archipelago...");
-        UnityEngine.Debug.Log("Downloading TFT AP from: " + tftAP.url);
-        UnityEngine.Debug.Log("Saving to: " + installerPath);
-
         yield return DownloadFile(tftAP.url, installerPath);
 
         if (!lastDownloadSuccess || !File.Exists(installerPath))
         {
-            UnityEngine.Debug.LogError("Download failed: file not found at " + installerPath);
             ShowInfo("ERROR: TFT AP download failed!");
             yield break;
         }
-
-        UnityEngine.Debug.Log("File downloaded successfully: " + installerPath);
 
         ShowInfo("Launching TFT Archipelago installer...");
         yield return new WaitForSeconds(1f);
@@ -275,6 +253,28 @@ public class TFTManualDL : MonoBehaviour
 
         if (lastInstallerSuccess)
             ShowInfo("TFT Archipelago installer launched!");
+    }
+
+    string GetInstallerPath()
+    {
+        return Path.Combine(GetDownloadsPath(), InstallerFileName);
+    }
+
+    void DeleteInstaller(string installerPath)
+    {
+        if (!File.Exists(installerPath))
+            return;
+
+        try
+        {
+            File.SetAttributes(installerPath, FileAttributes.Normal);
+            File.Delete(installerPath);
+            UnityEngine.Debug.Log("Deleted installer: " + installerPath);
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogWarning("Could not delete installer: " + e.Message);
+        }
     }
 
     void LaunchInstaller(string installerPath)
@@ -412,21 +412,7 @@ public class TFTManualDL : MonoBehaviour
         try
         {
             // 1) Installer left in Downloads
-            string installerPath = Path.Combine(GetDownloadsPath(), ResolveFileName(tftAP, defaultInstallerFileName));
-
-            if (File.Exists(installerPath))
-            {
-                try
-                {
-                    File.SetAttributes(installerPath, FileAttributes.Normal);
-                    File.Delete(installerPath);
-                    UnityEngine.Debug.Log("Deleted installer: " + installerPath);
-                }
-                catch (System.Exception e)
-                {
-                    UnityEngine.Debug.LogWarning("Could not delete installer: " + e.Message);
-                }
-            }
+            DeleteInstaller(GetInstallerPath());
 
             // 2) Launch the app's uninstaller
             string uninstallerPath = GetUninstallerPath();
