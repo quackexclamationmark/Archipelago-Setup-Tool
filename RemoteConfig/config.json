@@ -75,7 +75,7 @@
     ],
 
     "aplauncherDL": "https://github.com/ArchipelagoMW/Archipelago/releases/download/0.6.8/Setup.Archipelago.0.6.8.exe",
-    "utApworld": "https://github.com/FarisTheAncient/Archipelago/releases/download/Tracker_v0.3.9/tracker.apworld",
+    "utApworld": "https://github.com/FarisTheAncient/Archipelago/releases/download/Tracker_v0.3.10/tracker.apworld",
     "r2modmanDL": "https://thunderstore.io/c/lethal-company/p/ebkr/r2modman/",
 
     "poptrackerDL": "https://github.com/black-sliver/PopTracker/releases/download/v0.35.4/poptracker_0-35-4_win64.zip",
@@ -256,7 +256,7 @@
     "cyberpunk2077TweakXL": "https://github.com/psiberx/cp2077-tweak-xl/releases/download/v1.13.1/TweakXL-1.13.1.zip",
     "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.3/ArchiveXL-1.29.3.zip",
     "cyberpunk2077CET": "https://github.com/maximegmd/CyberEngineTweaks/releases/download/v1.39.2/cet_1_39_2.zip",
-    "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.22.4/Codeware-1.22.4.zip",
+    "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.22.5/Codeware-1.22.5.zip",
     "cyberpunk2077RED4ext": "https://github.com/wopss/RED4ext/releases/download/v1.32.3/red4ext-1.32.3.zip",
 
     "ds2scholarAP": "https://github.com/WildBunnie/DarkSoulsII-Archipelago/releases/download/v0.5.5-hotfix/dinput8_sotfs.dll",
@@ -271,8 +271,8 @@
     "deadcellsAP": "https://github.com/Maxlamenace572/DeadCellsArchipelago/releases/download/0.2.1/mods.zip",
     "deadcellsCoreModding": "https://github.com/dead-cells-core-modding/core/releases/download/v35.17.3/win-x64.zip",
 
-    "drdrApworld": "https://github.com/Str8UpWHITE64/DRAP/releases/download/1.1.1/drdr.apworld",
-    "drdrAP": "https://github.com/Str8UpWHITE64/DRAP/releases/download/1.1.1/DRAP_1.1.1.zip",
+    "drdrApworld": "https://github.com/Str8UpWHITE64/DRAP/releases/download/2.0.1/drdr.apworld",
+    "drdrAP": "https://github.com/Str8UpWHITE64/DRAP/releases/download/2.0.1/DRAP_2.0.1.zip",
 
     "deltaruneAP": "https://github.com/Tenebrosful/DeltaruneAP-mod/releases/download/v2.3.2-2/archipelago-2_3_2-2_bsdiff.zip",
     "deltaruneApworld": "https://github.com/theemeraldsword85/DELTARUNEAP/releases/download/v2.3.2%2Bhotfix1/deltarune.apworld",
@@ -287,10 +287,10 @@
 
     "hereticAP": "https://github.com/ArchipelagoDoom/APDoom/releases/download/v2.0.0/APDoom-2.0-Windows-x64.zip",
 
-    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.4/DoomEternalArchipelago-v0.8.4-windows-x86_64.zip",
+    "doometernalAP": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.9.0/DoomEternalArchipelago-v0.9.0-windows-x86_64.zip",
     "doometernalMeathook": "https://github.com/brongo/m3337ho0o0ok/releases/download/v7.2/XINPUT1_3.dll",
     "doometernalModInjector": "https://gamebanana.com/dl/1765017",
-    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.8.4/doometernal.apworld",
+    "doometernalApworld": "https://github.com/snowzzrra/DoomEternal-AP-Mod/releases/download/0.9.0/doometernal.apworld",
     
     "dredgeAP": "https://github.com/quackexclamationmark/Archipelago-Setup-Tool/raw/refs/heads/main/RemoteConfig/Preloaded-DREDGE.zip",
     "dredgeApworld": "https://github.com/alextric234/ArchipelagoDredge/releases/download/dredge_0.6.0/dredge.apworld",
@@ -544,7 +544,7 @@
     "pokemonbwBizHawk": "https://github.com/TASEmulators/BizHawk/releases/download/2.11.1/BizHawk-2.11.1-win-x64.zip",
 
     "pokemoncrystalBizHawk": "https://github.com/TASEmulators/BizHawk/releases/download/2.11.1/BizHawk-2.11.1-win-x64.zip",
-    "pokemoncrystalApworld": "https://github.com/gerbiljames/Archipelago-Crystal/releases/download/6.0.10/pokemon_crystal.apworld",
+    "pokemoncrystalApworld": "https://github.com/gerbiljames/Archipelago-Crystal/releases/download/6.0.11/pokemon_crystal.apworld",
 
     "pokemonemeraldBizHawk": "https://github.com/TASEmulators/BizHawk/releases/download/2.11.1/BizHawk-2.11.1-win-x64.zip",
 
@@ -590,9 +590,9 @@
     "re7Framework": "https://github.com/praydog/REFramework/releases/download/v1.5.9.1/RE7.zip",
     "re7Apworld": "https://github.com/ElGrenier/RE7_AP_World/releases/download/0.5.0/residentevil7biohazard.apworld",
 
-    "rotndAP": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.2/Riftipelago-2.2.2.zip",
+    "rotndAP": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.3/Riftipelago-2.2.2.zip",
     "rotndBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
-    "rotndApworld": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.2/rotn.apworld",
+    "rotndApworld": "https://github.com/studkid/RiftArchipelago/releases/download/v2.2.3/rotn.apworld",
     "rotndMan": "https://github.com/96-LB/RiftOfTheNecroManager/releases/download/v1.1.1/RiftOfTheNecroManager.dll",
 
     "ror2BepInEx": "https://thunderstore.io/package/download/bbepis/BepInExPack/5.4.2122/",
