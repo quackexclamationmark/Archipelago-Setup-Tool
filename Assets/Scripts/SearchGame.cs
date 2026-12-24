@@ -303,7 +303,7 @@ public class SearchGame : MonoBehaviour
         games.Add(CreateGame("Teamfight Tactics", new List<string> { "Teamfight", "Tactics", "TFT", "Team", "Fight" }));
         games.Add(CreateGame("The Binding of Isaac: Repentance", new List<string> { "The", "Binding", "Of", "Isaac", "TBOI", "Repentance", "TBOIR" }));
         games.Add(CreateGame("The Escapists 2", new List<string> { "The", "Escapists", "2" }));
-        games.Add(CreateGame("The Henry Stickmin Collection", new List<string> { "The", "Henry", "Stickmin", "Collection", "Stickman", "THSC", "HSC" }));
+        /*games.Add(CreateGame("The Henry Stickmin Collection", new List<string> { "The", "Henry", "Stickmin", "Collection", "Stickman", "THSC", "HSC" })); */
         games.Add(CreateGame("The Legend of Zelda: The Minish Cap", new List<string> { "Legend", "Zelda", "Minish", "Cap", "TLOZ", "TMC", "TLOZTMC", "TLOZ TMC", "The" }));
         games.Add(CreateGame("The Legend of Zelda: The Wind Waker", new List<string> { "Legend", "Zelda", "Wind", "Waker", "TLOZ", "WW", "TLOZWW", "TWW", "TLOZTWW", "The" }));
         games.Add(CreateGame("The Legend of Zelda: Twilight Princess", new List<string> { "Legend", "Zelda", "Twilight", "Princess", "TLOZ", "TP", "TLOZTP" }));

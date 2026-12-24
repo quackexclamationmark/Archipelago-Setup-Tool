@@ -112,7 +112,7 @@ public class GamePanelManager : MonoBehaviour
     public GameObject metfusPanel;
     public GameObject magnoliaPanel;
     public GameObject cudemoPanel;
-    public GameObject thscPanel;
+    /*public GameObject thscPanel;*/
     public GameObject smbPanel;
     public GameObject swhPanel;
     public GameObject silksongPanel;
@@ -496,9 +496,9 @@ public class GamePanelManager : MonoBehaviour
             case "CasualtiesUnknownDemo":
                 cudemoPanel.SetActive(true);
                 break;
-            case "TheHenryStickminCollection":
+                /*case "TheHenryStickminCollection":
                 thscPanel.SetActive(true);
-                break;
+                break; */
             case "SuperMeatBoy":
                 smbPanel.SetActive(true);
                 break;
@@ -753,7 +753,7 @@ public class GamePanelManager : MonoBehaviour
         if (metfusPanel != null) metfusPanel.SetActive(false);
         if (magnoliaPanel != null) magnoliaPanel.SetActive(false);
         if (cudemoPanel != null) cudemoPanel.SetActive(false);
-        if (thscPanel != null) thscPanel.SetActive(false);
+        /*if (thscPanel != null) thscPanel.SetActive(false); */
         if (smbPanel != null) smbPanel.SetActive(false);
         if (swhPanel != null) swhPanel.SetActive(false);
         if (silksongPanel != null) silksongPanel.SetActive(false);
