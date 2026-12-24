@@ -47,7 +47,7 @@ public class HKManualDL : MonoBehaviour
     private const string ManifestFileName = "hk_installed_entries.txt";
 
     private const string LumaflyInstructions =
-        "Lumafly will open, simply hit make sure that you have downpatched your game, then on Lumafly hit 'Launch modded'.";
+        "Make sure you have downpatched your game, reinstall the mods through the new window, then hit 'Launch modded' in Lumafly.";
 
     private static readonly string[] MapModFolders = new string[]
     {
@@ -69,6 +69,7 @@ public class HKManualDL : MonoBehaviour
     private bool lastDownloadSuccess = false;
     private bool lastSingleFileSuccess = false;
     private bool lastZipInstallSuccess = false;
+    private bool lastForceUpdateSuccess = false;
 
     private float infoDefaultFontSize = 36f;
     private bool infoDefaultAutoSizing = false;
@@ -110,7 +111,7 @@ public class HKManualDL : MonoBehaviour
         }
 
         if (installAPModMapToggle != null)
-            installAPModMapToggle.isOn = false; // disabled by default
+            installAPModMapToggle.isOn = false;
 
         if (installLumaflyToggle != null)
             installLumaflyToggle.isOn = true;
@@ -131,7 +132,6 @@ public class HKManualDL : MonoBehaviour
         }
     }
 
-    // The map mod comes from the AP mod zip, so it only makes sense when the AP mod is selected
     void OnApModToggleChanged(bool apModOn)
     {
         if (installAPModMapToggle == null)
@@ -158,16 +158,13 @@ public class HKManualDL : MonoBehaviour
         SetUrlIfNotEmpty(hollowknightLumafly, remoteConfig.hollowknightLumafly);
     }
 
-    // =====================================================================
-    // CONFIRMATION
-    // =====================================================================
+    // ===== CONFIRMATION =====
 
     public void RunSetup()
     {
         ShowConfirmation("Are you sure you want to setup?", "Setup");
     }
 
-    // Hook this on the "Revert" button
     public void RunRevert()
     {
         ShowConfirmation("Are you sure you want to remove everything that the setup installed?", "Revert");
@@ -205,9 +202,7 @@ public class HKManualDL : MonoBehaviour
         pendingAction = "";
     }
 
-    // =====================================================================
-    // SETUP
-    // =====================================================================
+    // ===== SETUP =====
 
     private void ExecuteSetup()
     {
@@ -229,52 +224,7 @@ public class HKManualDL : MonoBehaviour
             return;
         }
 
-        StartCoroutine(SetupRoutine(apmod, apmodMap, lumafly));
-    }
-
-    IEnumerator SetupRoutine(bool apmod, bool apmodMap, bool lumafly)
-    {
-        // Shown right after the user confirmed
-        if (lumafly)
-            yield return LumaflyInstructionsCountdown();
-
-        yield return InstallFlow(apmod, apmodMap, lumafly);
-    }
-
-    // Shows the instructions with a 5 s countdown on the OK button (not clickable during it),
-    // then waits for the user to press OK.
-    IEnumerator LumaflyInstructionsCountdown()
-    {
-        if (infoPanel == null || infoText == null)
-            yield break;
-
-        ShowInfo(LumaflyInstructions);
-        infoText.enableAutoSizing = false;
-        infoText.fontSize = 22f;
-
-        if (infoOkButton != null)
-            infoOkButton.interactable = false;
-
-        for (int i = 5; i >= 1; i--)
-        {
-            SetOkLabel(i.ToString());
-            yield return new WaitForSeconds(1f);
-        }
-
-        SetOkLabel(okDefaultLabel);
-
-        if (infoOkButton != null)
-            infoOkButton.interactable = true;
-
-        // Wait until the user presses OK (it closes the panel)
-        while (infoPanel != null && infoPanel.activeSelf)
-            yield return null;
-    }
-
-    void SetOkLabel(string label)
-    {
-        if (okButtonText != null)
-            okButtonText.text = label;
+        StartCoroutine(InstallFlow(apmod, apmodMap, lumafly));
     }
 
     IEnumerator InstallFlow(bool apmod, bool apmodMap, bool lumafly)
@@ -284,7 +234,6 @@ public class HKManualDL : MonoBehaviour
 
         CleanupProcesses();
 
-        // 1) AP mod (zip -> content of its sub-folder goes into <game>\hollow_knight_Data\Managed\mods)
         if (apmod)
         {
             ShowInfo(apmodMap ? "Installing AP mod (with map mod)..." : "Installing AP mod...");
@@ -295,7 +244,6 @@ public class HKManualDL : MonoBehaviour
                 yield break;
         }
 
-        // 2) Lumafly: write its config first, then download Lumafly.exe into the game folder, then launch it
         if (lumafly)
         {
             ShowInfo("Preparing Lumafly...");
@@ -315,9 +263,65 @@ public class HKManualDL : MonoBehaviour
 
             if (p == null)
                 yield break;
+
+            yield return LumaflyInstructionsCountdown();
+
+            if (!lastForceUpdateSuccess)
+                yield break;
         }
 
         ShowInfo("Installation complete!");
+    }
+
+    IEnumerator LumaflyInstructionsCountdown()
+    {
+        lastForceUpdateSuccess = false;
+
+        if (infoPanel == null || infoText == null)
+        {
+            yield return new WaitForSeconds(5f);
+            yield return ForceUpdateAll();
+            yield break;
+        }
+
+        ShowInfo(LumaflyInstructions);
+        infoText.enableAutoSizing = false;
+        infoText.fontSize = 22f;
+
+        if (infoOkButton != null)
+            infoOkButton.interactable = false;
+
+        for (int i = 5; i >= 1; i--)
+        {
+            SetOkLabel(i.ToString());
+            yield return new WaitForSeconds(1f);
+        }
+
+        SetOkLabel(okDefaultLabel);
+
+        yield return ForceUpdateAll();
+
+        if (infoOkButton != null)
+            infoOkButton.interactable = true;
+
+        if (!lastForceUpdateSuccess)
+            yield break;
+
+        while (infoPanel != null && infoPanel.activeSelf)
+            yield return null;
+    }
+
+    IEnumerator ForceUpdateAll()
+    {
+        CleanupProcesses();
+        yield return new WaitForSeconds(1f);
+        lastForceUpdateSuccess = RunForceUpdateAll();
+    }
+
+    void SetOkLabel(string label)
+    {
+        if (okButtonText != null)
+            okButtonText.text = label;
     }
 
     IEnumerator InstallApModZip(bool keepMapMod)
@@ -343,15 +347,13 @@ public class HKManualDL : MonoBehaviour
 
         try
         {
-            // The mods are inside a sub-folder of the zip
             string contentRoot = GetZipContentRoot(extractPath);
 
-            // Map mod toggle off -> drop the map mod folders
             if (!keepMapMod)
                 RemoveMapModFolders(contentRoot);
 
             string modsDir = GetModsPath();
-            Directory.CreateDirectory(modsDir); // created if it does not exist
+            Directory.CreateDirectory(modsDir);
 
             List<string> installedEntries = new List<string>();
 
@@ -388,15 +390,10 @@ public class HKManualDL : MonoBehaviour
         SafeDeleteDirectory(extractPath);
     }
 
-    // If the zip holds a single sub-folder (and no loose files), its content is what we want.
-    // Otherwise we use the first sub-folder, and as a last resort the extraction root.
     string GetZipContentRoot(string extractPath)
     {
         string[] dirs = Directory.GetDirectories(extractPath);
         string[] files = Directory.GetFiles(extractPath);
-
-        if (dirs.Length == 1 && files.Length == 0)
-            return dirs[0];
 
         if (dirs.Length > 0 && files.Length == 0)
             return dirs[0];
@@ -421,13 +418,8 @@ public class HKManualDL : MonoBehaviour
         }
     }
 
-    // =====================================================================
-    // LUMAFLY CONFIG
-    // =====================================================================
+    // ===== LUMAFLY CONFIG =====
 
-    // Writes the Managed folder path in %AppData%\Roaming\HKModInstaller\<config file>.
-    // The folder / file is created if needed. If the file already exists only the
-    // "ManagedFolder" line is changed so the other Lumafly settings are kept.
     bool WriteLumaflyConfig()
     {
         try
@@ -499,12 +491,8 @@ public class HKManualDL : MonoBehaviour
         return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
     }
 
-    // =====================================================================
-    // REVERT
-    // =====================================================================
+    // ===== REVERT =====
 
-    // Removes everything the setup installed: the mods/folders listed in the manifest,
-    // the map mod folders and Lumafly.exe.
     private void ExecuteRevert()
     {
         gamePath = GetGamePath();
@@ -553,8 +541,6 @@ public class HKManualDL : MonoBehaviour
             ShowInfo("ERROR: Revert failed.\n" + e.Message);
         }
     }
-
-    // ---- manifest (list of the entries put in the mods folder) ----
 
     string ManifestPath()
     {
@@ -608,11 +594,8 @@ public class HKManualDL : MonoBehaviour
         catch { }
     }
 
-    // =====================================================================
-    // PROCESSES
-    // =====================================================================
+    // ===== PROCESSES =====
 
-    // Starts an executable. Returns null (after showing an error) if it could not be started.
     Process LaunchProcess(string exePath, string workingDir)
     {
         try
@@ -638,32 +621,39 @@ public class HKManualDL : MonoBehaviour
         }
     }
 
-    bool HasExitedSafe(Process p)
+    bool RunForceUpdateAll()
     {
-        try { return p == null || p.HasExited; }
-        catch { return true; }
+        try
+        {
+            ProcessStartInfo startInfo = new ProcessStartInfo("powershell.exe");
+            startInfo.Arguments = "-NoProfile -Command \"Start-Process 'scarab://forceUpdateAll'\"";
+            startInfo.UseShellExecute = false;
+            startInfo.CreateNoWindow = true;
+
+            Process.Start(startInfo);
+            UnityEngine.Debug.Log("Sent scarab://forceUpdateAll");
+            return true;
+        }
+        catch (System.Exception e)
+        {
+            ShowInfo("ERROR: Could not run forceUpdateAll.\n" + e.Message);
+            return false;
+        }
     }
 
     void CleanupProcesses()
     {
-        string[] names = new string[] { "Lumafly" };
-
-        foreach (string name in names)
+        try
         {
-            try
+            foreach (Process p in Process.GetProcessesByName("Lumafly"))
             {
-                foreach (Process p in Process.GetProcessesByName(name))
-                {
-                    try { p.Kill(); } catch { }
-                }
+                try { p.Kill(); } catch { }
             }
-            catch { }
         }
+        catch { }
     }
 
-    // =====================================================================
-    // SINGLE FILE
-    // =====================================================================
+    // ===== SINGLE FILE =====
 
     IEnumerator InstallSingleFile(FileDownloader.FileData data, string defaultName, string targetDir, string forcedFileName = null)
     {
@@ -742,14 +732,12 @@ public class HKManualDL : MonoBehaviour
             else
             {
                 lastDownloadSuccess = true;
-                UnityEngine.Debug.Log("Download complete! File size: " + new System.IO.FileInfo(savePath).Length + " bytes");
+                UnityEngine.Debug.Log("Download complete! File size: " + new FileInfo(savePath).Length + " bytes");
             }
         }
     }
 
-    // =====================================================================
-    // UI
-    // =====================================================================
+    // ===== UI =====
 
     void ShowInfo(string message)
     {
@@ -773,9 +761,7 @@ public class HKManualDL : MonoBehaviour
         Application.Quit();
     }
 
-    // =====================================================================
-    // FILE HELPERS
-    // =====================================================================
+    // ===== FILE HELPERS =====
 
     void SafeDeleteDirectory(string path)
     {
@@ -787,7 +773,6 @@ public class HKManualDL : MonoBehaviour
         catch { }
     }
 
-    // Copy (not move) so it also works when the temp folder and the game are on different drives
     void CopyDirectory(string source, string target)
     {
         Directory.CreateDirectory(target);
@@ -803,9 +788,7 @@ public class HKManualDL : MonoBehaviour
         }
     }
 
-    // =====================================================================
-    // PATHS / REMOTE CONFIG
-    // =====================================================================
+    // ===== PATHS / REMOTE CONFIG =====
 
     string GetManagedPath()
     {
@@ -821,8 +804,8 @@ public class HKManualDL : MonoBehaviour
     {
         string[] quickPaths = new string[]
         {
-            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFilesX86), "Steam", "steamapps", "common", steamGameFolderName),
-            Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles), "Steam", "steamapps", "common", steamGameFolderName),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam", "steamapps", "common", steamGameFolderName),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Steam", "steamapps", "common", steamGameFolderName),
         };
 
         foreach (string path in quickPaths)
@@ -842,9 +825,9 @@ public class HKManualDL : MonoBehaviour
         {
             try
             {
-                foreach (System.IO.DriveInfo drive in System.IO.DriveInfo.GetDrives())
+                foreach (DriveInfo drive in DriveInfo.GetDrives())
                 {
-                    if (drive.DriveType != System.IO.DriveType.Fixed)
+                    if (drive.DriveType != DriveType.Fixed)
                         continue;
 
                     foreach (string relativePath in remoteConfig.steamSearchPaths)
