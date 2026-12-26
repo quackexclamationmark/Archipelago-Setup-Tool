@@ -254,9 +254,9 @@
     "cyberpunk2077Apworld": "https://github.com/247Tossing/cyberpunk_archipelago/releases/download/v0.7.7/cyberpunk2077.apworld",
     "cyberpunk2077RedScript": "https://github.com/jac3km4/redscript/releases/download/v1.0.5/redscript-v1.0.5-windows.zip",
     "cyberpunk2077TweakXL": "https://github.com/psiberx/cp2077-tweak-xl/releases/download/v1.13.1/TweakXL-1.13.1.zip",
-    "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.3/ArchiveXL-1.29.3.zip",
+    "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.5-beta.1/ArchiveXL-1.29.5.zip",
     "cyberpunk2077CET": "https://github.com/maximegmd/CyberEngineTweaks/releases/download/v1.39.2/cet_1_39_2.zip",
-    "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.22.5/Codeware-1.22.5.zip",
+    "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.23.1-beta.1/Codeware-1.23.1.zip",
     "cyberpunk2077RED4ext": "https://github.com/wopss/RED4ext/releases/download/v1.32.3/red4ext-1.32.3.zip",
 
     "ds2scholarAP": "https://github.com/WildBunnie/DarkSoulsII-Archipelago/releases/download/v0.5.5-hotfix/dinput8_sotfs.dll",
@@ -271,8 +271,8 @@
     "deadcellsAP": "https://github.com/Maxlamenace572/DeadCellsArchipelago/releases/download/0.2.1/mods.zip",
     "deadcellsCoreModding": "https://github.com/dead-cells-core-modding/core/releases/download/v35.17.3/win-x64.zip",
 
-    "drdrApworld": "https://github.com/Str8UpWHITE64/DRAP/releases/download/2.0.1/drdr.apworld",
-    "drdrAP": "https://github.com/Str8UpWHITE64/DRAP/releases/download/2.0.1/DRAP_2.0.1.zip",
+    "drdrApworld": "https://github.com/Str8UpWHITE64/DRAP/releases/download/2.0.2/drdr.apworld",
+    "drdrAP": "https://github.com/Str8UpWHITE64/DRAP/releases/download/2.0.2/DRAP_2.0.2.zip",
 
     "deltaruneAP": "https://github.com/Tenebrosful/DeltaruneAP-mod/releases/download/v2.3.2-2/archipelago-2_3_2-2_bsdiff.zip",
     "deltaruneApworld": "https://github.com/theemeraldsword85/DELTARUNEAP/releases/download/v2.3.2%2Bhotfix1/deltarune.apworld",
@@ -670,8 +670,8 @@
     "slimerancherApworld": "https://github.com/SWCreeperKing/Slimipelago/releases/download/v0.3.2.1/slime_rancher.apworld",
     "slimerancherMelonLoader": "https://github.com/LavaGang/MelonLoader/releases/download/v0.7.1/MelonLoader.x64.zip",
 
-    "slimerancher2AP": "https://github.com/Rhelys/SlimeRancher2-AP/releases/download/v0.17.1/SlimeRancher2-AP.zip",
-    "slimerancher2Apworld": "https://github.com/Rhelys/SlimeRancher2-AP/releases/download/v0.17.1/slime_rancher_2.apworld",
+    "slimerancher2AP": "https://github.com/Rhelys/SlimeRancher2-AP/releases/download/v0.18.0/SlimeRancher2-AP.zip",
+    "slimerancher2Apworld": "https://github.com/Rhelys/SlimeRancher2-AP/releases/download/v0.18.0/slime_rancher_2.apworld",
     "slimerancher2BepInEx": "https://builds.bepinex.dev/projects/bepinex_be/785/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.785%2B6abdba4.zip",
     "slimerancher2Interop": "https://github.com/quackexclamationmark/Archipelago-Setup-Tool/raw/refs/heads/main/RemoteConfig/interop.zip",
 
