@@ -242,8 +242,8 @@
     "contentwarningBepInEx": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip",
     "contentwarningMycelium": "https://github.com/RugbugRedfern/Mycelium-Networking-For-Content-Warning/releases/download/v1.0.14/MyceliumNetworkingForCW-Debug.dll",
 
-    "cotlApworld": "https://github.com/IanCichy/CultOfTheLamb_Archipelago/releases/download/v0.10.1/cult_of_the_lamb.apworld",
-    "cotlAP": "https://github.com/IanCichy/CultOfTheLamb_Archipelago/releases/download/v0.10.1/Archipelago_CultOfTheLamb-0.10.1.zip",
+    "cotlApworld": "https://github.com/IanCichy/CultOfTheLamb_Archipelago/releases/download/v0.10.2/cult_of_the_lamb.apworld",
+    "cotlAP": "https://github.com/IanCichy/CultOfTheLamb_Archipelago/releases/download/v0.10.2/Archipelago_CultOfTheLamb-0.10.2.zip",
     "cotlBepInEx": "https://thunderstore.io/package/download/BepInEx/BepInExPack_CultOfTheLamb/5.4.2101/",
 
     "cupheadAP": "https://github.com/JKLeckr/CupheadArchipelagoMod/releases/download/alpha04b/CupheadArchipelago-alpha04b_win64.zip",
@@ -254,8 +254,8 @@
     "cyberpunk2077Apworld": "https://github.com/247Tossing/cyberpunk_archipelago/releases/download/v0.7.7/cyberpunk2077.apworld",
     "cyberpunk2077RedScript": "https://github.com/jac3km4/redscript/releases/download/v1.0.5/redscript-v1.0.5-windows.zip",
     "cyberpunk2077TweakXL": "https://github.com/psiberx/cp2077-tweak-xl/releases/download/v1.13.1/TweakXL-1.13.1.zip",
-    "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.5-beta.1/ArchiveXL-1.29.5.zip",
-    "cyberpunk2077CET": "https://github.com/maximegmd/CyberEngineTweaks/releases/download/v1.39.2/cet_1_39_2.zip",
+    "cyberpunk2077ArchiveXL": "https://github.com/psiberx/cp2077-archive-xl/releases/download/v1.29.6/ArchiveXL-1.29.6.zip",
+    "cyberpunk2077CET": "https://github.com/maximegmd/CyberEngineTweaks/releases/download/v1.40.0/cet_1_40_0.zip",
     "cyberpunk2077Codeware": "https://github.com/psiberx/cp2077-codeware/releases/download/v1.23.1-beta.1/Codeware-1.23.1.zip",
     "cyberpunk2077RED4ext": "https://github.com/wopss/RED4ext/releases/download/v1.32.3/red4ext-1.32.3.zip",
 
